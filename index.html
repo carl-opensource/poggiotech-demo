@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PoggioTech — Informatica, Telefonia &amp; Riparazioni a Poggio Rusco</title>
+  <meta name="description" content="PoggioTech a Poggio Rusco (MN): vendita PC, smartphone e stampanti, riparazioni hardware, assistenza IT, attivazione SPID, punto ritiro e spedizione pacchi. Via G. Matteotti 49." />
+  <meta name="theme-color" content="#05070f" />
+  <script>if("scrollRestoration" in history)history.scrollRestoration="manual";</script>
+  <meta property="og:title" content="PoggioTech — La tecnologia, sistemata bene." />
+  <meta property="og:description" content="Vendita, riparazioni, assistenza IT e SPID a Poggio Rusco (MN)." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ComputerStore",
+    "name": "PoggioTech",
+    "image": "https://carl-opensource.github.io/poggiotech-demo/og.png",
+    "telephone": "+39 0386 733659",
+    "email": "info@poggiotech.it",
+    "address": { "@type": "PostalAddress", "streetAddress": "Via Giacomo Matteotti 49", "addressLocality": "Poggio Rusco", "postalCode": "46025", "addressRegion": "MN", "addressCountry": "IT" },
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "08:30", "closes": "12:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "15:00", "closes": "19:00" }
+    ],
+    "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.7", "reviewCount": "15" }
+  }
+  </script>
+</head>
+<body>
+  <div class="loader" id="loader">
+    <div class="loader__inner">
+      <div class="loader__logo">Poggio<span>tech</span></div>
+      <div class="loader__bar"><i id="loaderBar"></i></div>
+      <div class="loader__pct mono" id="loaderPct">000</div>
+    </div>
+  </div>
+
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <a href="#top" class="nav__logo" aria-label="PoggioTech home">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="9" y="3" width="14" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="16" cy="24.5" r="1.4" fill="currentColor"/><path d="M12 9h8M12 13h5" stroke="#3d8bff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Poggio<b>tech</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Principale">
+      <a href="#servizi">Servizi</a>
+      <a href="#riparazioni">Riparazioni</a>
+      <a href="#spid">SPID</a>
+      <a href="#negozio">Negozio</a>
+      <a href="#contatti">Contatti</a>
+    </nav>
+    <div class="nav__status" id="openStatus"><i></i><span>—</span></div>
+    <a href="#preventivo" class="btn btn--sm magnetic">Preventivo</a>
+    <button class="nav__burger" id="burger" aria-label="Apri menu" aria-expanded="false"><span></span><span></span></button>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#servizi">Servizi</a><a href="#riparazioni">Riparazioni</a><a href="#spid">SPID</a><a href="#negozio">Negozio</a><a href="#contatti">Contatti</a>
+  </div>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero" id="hero">
+      <div class="hero__meta mono reveal-up">
+        <span>Poggio Rusco · MN</span><span>45.0°N 11.1°E</span><span>Dal negozio sotto casa</span>
+      </div>
+      <h1 class="hero__title">
+        <span class="line"><span class="split">La tecnologia,</span></span>
+        <span class="line"><span class="split"><em class="grad">sistemata</em> bene.</span></span>
+      </h1>
+      <p class="hero__sub reveal-up">Vendita, riparazioni e assistenza per computer, smartphone e stampanti. SPID, spedizioni e consulenza IT — tutto in Via Matteotti 49.</p>
+      <div class="hero__cta reveal-up">
+        <a href="#preventivo" class="btn magnetic"><span>Richiedi un preventivo</span><svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        <a href="tel:+390386733659" class="btn btn--ghost magnetic">0386 733659</a>
+      </div>
+      <div class="hero__stats reveal-up">
+        <div><b class="count" data-to="4.7" data-dec="1">0</b><span>★ su Facebook</span></div>
+        <div><b class="count" data-to="1500" data-suffix="+">0</b><span>follower FB</span></div>
+        <div><b class="count" data-to="6">0</b><span>giorni su 7 aperti</span></div>
+      </div>
+      <div class="hero__scroll mono"><i></i>Scorri</div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>Sostituzione batterie</span><b>✦</b><span>Vetri e display</span><b>✦</b><span>PC su misura</span><b>✦</b><span>Attivazione SPID</span><b>✦</b><span>Stampanti</span><b>✦</b><span>Recupero dati</span><b>✦</b><span>Pellicole protettive</span><b>✦</b><span>Punto ritiro pacchi</span><b>✦</b><span>PC gaming su misura</span><b>✦</b><span>Corsi di informatica</span><b>✦</b>
+        <span>Sostituzione batterie</span><b>✦</b><span>Vetri e display</span><b>✦</b><span>PC su misura</span><b>✦</b><span>Attivazione SPID</span><b>✦</b><span>Stampanti</span><b>✦</b><span>Recupero dati</span><b>✦</b><span>Pellicole protettive</span><b>✦</b><span>Punto ritiro pacchi</span><b>✦</b><span>PC gaming su misura</span><b>✦</b><span>Corsi di informatica</span><b>✦</b>
+      </div>
+    </div>
+
+    <!-- SERVIZI BENTO -->
+    <section class="section" id="servizi">
+      <header class="section__head">
+        <p class="eyebrow mono">01 — Servizi</p>
+        <h2 class="h2 split-words">Un solo posto per tutto quello che ha una spina.</h2>
+      </header>
+      <div class="bento">
+        <article class="card card--xl tilt">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Vendita</span>
+          <h3>Computer, smartphone, stampanti e periferiche</h3>
+          <p>Nuovo e ricondizionato, scelto insieme a te. Ti spieghiamo le differenze senza tecnicismi e configuriamo tutto prima che tu esca dal negozio.</p>
+          <div class="chips"><span>Notebook</span><span>Desktop</span><span>Smartphone</span><span>Ricondizionati</span><span>Stampanti</span><span>Componenti</span><span>Accessori</span><span>Software</span></div>
+        </article>
+        <article class="card tilt">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Riparazioni</span>
+          <h3>Hardware, schermi e batterie</h3>
+          <p>Diagnosi trasparente, componenti di qualità, tempi chiari.</p>
+          <svg class="card__icon" viewBox="0 0 48 48"><path d="M30 6a10 10 0 0 0-9.5 13L6 33.5 14.5 42 29 27.5A10 10 0 0 0 42 18l-6 6-6-2-2-6 6-6c-1.2-.6-2.6-1-4-1Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </article>
+        <article class="card tilt">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Assistenza IT</span>
+          <h3>Consulenza per casa e ufficio</h3>
+          <p>Reti, backup, configurazioni, software: ti seguiamo anche dopo l'acquisto.</p>
+          <svg class="card__icon" viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M18 40h12M24 33v7" stroke="currentColor" stroke-width="2"/></svg>
+        </article>
+        <article class="card tilt" id="spid">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Servizi digitali</span>
+          <h3>Attivazione SPID</h3>
+          <p>Ti accompagniamo nella procedura passo passo, così accedi ai servizi della Pubblica Amministrazione senza stress.</p>
+          <svg class="card__icon" viewBox="0 0 48 48"><circle cx="24" cy="17" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 41c2-8 8-12 14-12s12 4 14 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </article>
+        <article class="card tilt">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Logistica</span>
+          <h3>Punto ritiro e spedizione pacchi</h3>
+          <p>Punto BRT Fermopoint e FedEx ProntoPacco: ritiri e spedisci in centro, negli orari del negozio.</p>
+          <svg class="card__icon" viewBox="0 0 48 48"><path d="M6 15 24 6l18 9v18l-18 9-18-9Z M6 15l18 9 18-9 M24 24v18" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </article>
+        <article class="card tilt">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Formazione</span>
+          <h3>Corsi di informatica</h3>
+          <p>Dalle basi del computer allo smartphone: corsi pratici, in piccoli gruppi, per diventare autonomi.</p>
+          <svg class="card__icon" viewBox="0 0 48 48"><path d="M4 18 24 9l20 9-20 9Z M12 22v10c4 4 20 4 24 0V22 M44 18v12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </article>
+        <article class="card card--wide tilt">
+          <div class="card__glow"></div>
+          <span class="card__tag mono">Gaming &amp; upgrade</span>
+          <div class="wide__row">
+            <div>
+              <h3>PC gaming assemblati su misura</h3>
+              <p>Scegliamo insieme i componenti in base al budget e a come giochi o lavori, poi lo montiamo, lo testiamo e te lo consegniamo pronto. Anche upgrade di RAM, SSD e scheda video sul PC che hai già.</p>
+            </div>
+            <div class="specs mono">
+              <div><span>CPU</span><i style="--w:88%"></i></div>
+              <div><span>GPU</span><i style="--w:94%"></i></div>
+              <div><span>RAM</span><i style="--w:76%"></i></div>
+              <div><span>SSD</span><i style="--w:82%"></i></div>
+              <div><span>Airflow</span><i style="--w:70%"></i></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- RIPARAZIONI: scroll-driven exploded view -->
+    <section class="repair" id="riparazioni">
+      <div class="repair__sticky">
+        <div class="repair__copy">
+          <p class="eyebrow mono">02 — Dentro il dispositivo</p>
+          <h2 class="h2">Lo apriamo.<br/><em class="grad">Lo capiamo.</em><br/>Lo sistemiamo.</h2>
+          <ol class="repair__steps">
+            <li class="is-active"><b class="mono">01</b><div><h4>Diagnosi</h4><p>Verifichiamo il problema e ti diciamo subito cosa serve, prima di toccare qualsiasi cosa.</p></div></li>
+            <li><b class="mono">02</b><div><h4>Preventivo chiaro</h4><p>Costo e tempi messi per iscritto. Nessuna sorpresa al ritiro.</p></div></li>
+            <li><b class="mono">03</b><div><h4>Intervento</h4><p>Display, batterie, connettori, componenti: sostituiamo solo ciò che è necessario.</p></div></li>
+            <li><b class="mono">04</b><div><h4>Collaudo e consegna</h4><p>Test completo e consigli per farlo durare di più.</p></div></li>
+          </ol>
+        </div>
+        <div class="repair__labels" aria-hidden="true">
+          <span class="lbl"><b>01</b>Vetro</span>
+          <span class="lbl"><b>02</b>Display OLED</span>
+          <span class="lbl"><b>03</b>Telaio</span>
+          <span class="lbl"><b>04</b>Scheda logica</span>
+          <span class="lbl"><b>05</b>Batteria</span>
+          <span class="lbl"><b>06</b>Scocca</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREVENTIVO -->
+    <section class="section" id="preventivo">
+      <header class="section__head">
+        <p class="eyebrow mono">03 — Preventivo in 30 secondi</p>
+        <h2 class="h2 split-words">Dicci cosa non va. Ti rispondiamo su WhatsApp.</h2>
+      </header>
+      <form class="quote" id="quoteForm">
+        <fieldset>
+          <legend class="mono">Dispositivo</legend>
+          <div class="seg" data-name="device">
+            <button type="button" class="is-on" data-v="Smartphone">Smartphone</button>
+            <button type="button" data-v="Notebook">Notebook</button>
+            <button type="button" data-v="PC fisso">PC fisso</button>
+            <button type="button" data-v="Tablet">Tablet</button>
+            <button type="button" data-v="Stampante">Stampante</button>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="mono">Problema</legend>
+          <div class="seg" data-name="issue">
+            <button type="button" class="is-on" data-v="Schermo rotto">Schermo rotto</button>
+            <button type="button" data-v="Batteria">Batteria</button>
+            <button type="button" data-v="Non si accende">Non si accende</button>
+            <button type="button" data-v="Lento / virus">Lento / virus</button>
+            <button type="button" data-v="Recupero dati">Recupero dati</button>
+            <button type="button" data-v="Altro">Altro</button>
+          </div>
+        </fieldset>
+        <div class="quote__row">
+          <label><span class="mono">Modello</span><input name="model" placeholder="es. iPhone 13, HP Pavilion 15…" autocomplete="off" /></label>
+          <label><span class="mono">Il tuo nome</span><input name="name" placeholder="Mario" autocomplete="given-name" /></label>
+        </div>
+        <label><span class="mono">Dettagli (facoltativo)</span><textarea name="notes" rows="3" placeholder="Quando è successo, cosa hai già provato…"></textarea></label>
+        <div class="quote__foot">
+          <p class="quote__preview mono" id="quotePreview"></p>
+          <button class="btn magnetic" type="submit"><span>Invia su WhatsApp</span><svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        </div>
+      </form>
+    </section>
+
+    <!-- NEGOZIO -->
+    <section class="section store" id="negozio">
+      <header class="section__head">
+        <p class="eyebrow mono">04 — Il negozio</p>
+        <h2 class="h2 split-words">Persone vere, in centro a Poggio Rusco.</h2>
+      </header>
+      <div class="store__grid">
+        <div class="store__text">
+          <p class="lead">PoggioTech è il negozio di informatica e telefonia di riferimento della Bassa mantovana: un banco dove portare il telefono che non si accende, scegliere il portatile giusto per la scuola o farsi attivare lo SPID con calma.</p>
+          <div class="facts">
+            <div><b class="count" data-to="4.7" data-dec="1">0</b><span>valutazione media su 15 recensioni</span></div>
+            <div><b class="count" data-to="770" data-suffix="+">0</b><span>follower su Instagram</span></div>
+            <div><b>eBay</b><span>store online attivo</span></div>
+          </div>
+          <div class="hours" id="hours">
+            <h4 class="mono">Orari</h4>
+            <ul>
+              <li data-d="1"><span>Lunedì</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="2"><span>Martedì</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="3"><span>Mercoledì</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="4"><span>Giovedì</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="5"><span>Venerdì</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="6"><span>Sabato</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="0"><span>Domenica</span><span>Chiuso</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="map tilt">
+          <iframe title="Mappa PoggioTech" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q=PoggioTech%2C%20Via%20Giacomo%20Matteotti%2049%2C%2046025%20Poggio%20Rusco%20MN&z=16&output=embed"></iframe>
+          <a class="map__cta mono" href="https://www.google.com/maps/dir/?api=1&destination=Via+Giacomo+Matteotti+49+46025+Poggio+Rusco+MN" target="_blank" rel="noopener">Indicazioni stradali ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="final" id="contatti">
+      <p class="eyebrow mono">05 — Contatti</p>
+      <h2 class="final__title"><span class="split">Passa a</span><br/><span class="split"><em class="grad">trovarci.</em></span></h2>
+      <div class="contact-grid">
+        <a href="tel:+390386733659" class="contact magnetic"><span class="mono">Telefono</span><b>0386 733659</b></a>
+        <a href="https://wa.me/393500659203" target="_blank" rel="noopener" class="contact magnetic"><span class="mono">WhatsApp</span><b>350 0659203</b></a>
+        <a href="mailto:info@poggiotech.it" class="contact magnetic"><span class="mono">Email</span><b>info@poggiotech.it</b></a>
+        <a href="https://www.google.com/maps/search/?api=1&query=Via+Giacomo+Matteotti+49+Poggio+Rusco" target="_blank" rel="noopener" class="contact magnetic"><span class="mono">Indirizzo</span><b>Via G. Matteotti 49</b></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><b>PoggioTech</b> di Paltrinieri Andrea · P.IVA 02545730208</div>
+    <div class="footer__social">
+      <a href="https://www.facebook.com/search/top?q=PoggioTech" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://www.instagram.com/poggiotech/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.ebay.it/usr/poggiotech" target="_blank" rel="noopener">eBay</a>
+    </div>
+    <div class="footer__demo mono">Concept demo — non è il sito ufficiale</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

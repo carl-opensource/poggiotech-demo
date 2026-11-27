@@ -1,0 +1,35 @@
+# PoggioTech — Concept website (demo)
+
+Concept di sito web premium per **PoggioTech**, negozio di informatica, telefonia e riparazioni a Poggio Rusco (MN).
+Il sito ufficiale (poggiotech.it) è oggi una pagina "coming soon": questa demo mostra come potrebbe essere.
+
+> ⚠️ Demo non ufficiale, realizzata a scopo dimostrativo. Non affiliata a PoggioTech.
+
+**Live demo:** https://carl-opensource.github.io/poggiotech-demo/
+
+## Cosa c'è dentro
+
+- **Smartphone 3D in tempo reale** (Three.js) costruito interamente in codice: vetro, display OLED, telaio con tasti, scheda logica con chip e schermature, fotocamere, batteria, scocca e viti.
+- **Exploded view guidata dallo scroll** nella sezione Riparazioni: il telefono si apre strato per strato, con linee guida, contorni "blueprint", raggio di scansione ed etichette dei componenti. Funziona anche da smartphone.
+- Sfondo aurora in shader GLSL, particelle, anelli orbitali e parallasse col mouse.
+- Smooth scroll (Lenis), animazioni di testo e reveal (GSAP + ScrollTrigger), bottoni magnetici, card con tilt 3D e glow.
+- **Preventivo in 30 secondi**: form che compone il messaggio e apre WhatsApp verso il negozio.
+- Stato **"Aperto ora / Chiuso"** calcolato in tempo reale sul fuso Europe/Rome, orari con giorno corrente evidenziato.
+- Mappa, contatti, dati strutturati Schema.org (`ComputerStore`) per la SEO, meta Open Graph.
+- Responsive, `prefers-reduced-motion` rispettato, fallback se WebGL non è disponibile.
+
+## Stack
+
+HTML + CSS + JavaScript ES modules, senza build step. Librerie da CDN: Three.js 0.170, GSAP 3.12, Lenis 1.1.
+
+## Avvio in locale
+
+```bash
+npx http-server . -p 5173
+```
+
+Poi apri http://localhost:5173.
+
+## Fonti delle informazioni
+
+Dati pubblici: scheda Google, pagine Facebook/Instagram di PoggioTech, profilo eBay, Fermopoint/FedEx, registri aziendali (P.IVA 02545730208).
