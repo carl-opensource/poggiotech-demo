@@ -1,51 +1,99 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const { gsap, ScrollTrigger } = window;
 
-/* Screen texture: a little PoggioTech lock screen drawn on canvas */
-function makeScreenTexture() {
+/* Live screen: lock screen in the hero, diagnostic app while the phone is open */
+function makeScreen() {
   const c = document.createElement('canvas');
   c.width = 600; c.height = 1240;
   const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 600, 1240);
-  bg.addColorStop(0, '#071437'); bg.addColorStop(0.5, '#123a9c'); bg.addColorStop(1, '#3a1f86');
-  g.fillStyle = bg; g.fillRect(0, 0, 600, 1240);
-  for (let i = 0; i < 3; i++) {
-    const r = g.createRadialGradient(150 + i * 170, 380 + i * 260, 0, 150 + i * 170, 380 + i * 260, 420);
-    r.addColorStop(0, ['rgba(62,230,255,.55)', 'rgba(47,123,255,.5)', 'rgba(139,107,255,.5)'][i]);
-    r.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = r; g.fillRect(0, 0, 600, 1240);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  let sig = '';
+  const steps = ['Diagnosi', 'Preventivo', 'Intervento', 'Collaudo'];
+  const status = ['Scansione componenti…', 'Preventivo pronto · 1 guasto', 'Sostituzione batteria…', 'Tutto OK · pronto al ritiro'];
+
+  function wallpaper(dark) {
+    const bg = g.createLinearGradient(0, 0, 600, 1240);
+    if (dark) { bg.addColorStop(0, '#030712'); bg.addColorStop(1, '#0a1433'); }
+    else { bg.addColorStop(0, '#071437'); bg.addColorStop(0.5, '#123a9c'); bg.addColorStop(1, '#3a1f86'); }
+    g.fillStyle = bg; g.fillRect(0, 0, 600, 1240);
+    if (!dark) for (let i = 0; i < 3; i++) {
+      const r = g.createRadialGradient(150 + i * 170, 380 + i * 260, 0, 150 + i * 170, 380 + i * 260, 420);
+      r.addColorStop(0, ['rgba(62,230,255,.55)', 'rgba(47,123,255,.5)', 'rgba(139,107,255,.5)'][i]);
+      r.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 600, 1240);
+    }
   }
-  g.fillStyle = 'rgba(255,255,255,.95)';
-  g.textAlign = 'center';
-  g.font = '500 30px Inter, sans-serif';
-  const now = new Date();
-  g.fillText(now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), 300, 210);
-  g.font = '600 190px "Space Grotesk", sans-serif';
-  g.fillText(now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), 300, 390);
-  // widget
-  g.fillStyle = 'rgba(255,255,255,.12)';
-  roundRect(g, 60, 820, 480, 170, 40); g.fill();
-  g.fillStyle = '#fff'; g.textAlign = 'left';
-  g.font = '600 34px "Space Grotesk", sans-serif';
-  g.fillText('PoggioTech', 100, 885);
-  g.fillStyle = 'rgba(255,255,255,.75)';
-  g.font = '400 26px Inter, sans-serif';
-  g.fillText('Riparazione completata ✓', 100, 935);
-  g.fillStyle = '#3dffa0';
-  g.beginPath(); g.arc(495, 875, 10, 0, Math.PI * 2); g.fill();
-  // home bar
-  g.fillStyle = 'rgba(255,255,255,.85)';
-  roundRect(g, 220, 1185, 160, 10, 5); g.fill();
-  // dynamic island
-  g.fillStyle = '#000';
-  roundRect(g, 225, 36, 150, 44, 22); g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  function chrome() {
+    g.fillStyle = 'rgba(255,255,255,.85)'; roundRect(g, 220, 1185, 160, 10, 5); g.fill();
+    g.fillStyle = '#000'; roundRect(g, 225, 36, 150, 44, 22); g.fill();
+  }
+  function lock(now) {
+    wallpaper(false);
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.textAlign = 'center';
+    g.font = '500 30px Inter, sans-serif';
+    g.fillText(now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), 300, 210);
+    g.font = '600 190px "Space Grotesk", sans-serif';
+    g.fillText(now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), 300, 390);
+    g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, 60, 820, 480, 170, 40); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 34px "Space Grotesk", sans-serif';
+    g.fillText('PoggioTech', 100, 885);
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '400 26px Inter, sans-serif';
+    g.fillText('Riparazione completata ✓', 100, 935);
+    g.fillStyle = '#3dffa0'; g.beginPath(); g.arc(495, 875, 10, 0, Math.PI * 2); g.fill();
+    chrome();
+  }
+  function diag(p, step) {
+    wallpaper(true);
+    const accent = step === 3 ? '#3dffa0' : step === 1 || step === 2 ? '#ffb547' : '#3ee6ff';
+    g.textAlign = 'left'; g.fillStyle = '#6aa8ff'; g.font = '500 24px "JetBrains Mono", monospace';
+    g.fillText('POGGIOTECH · LAB', 60, 150);
+    g.fillStyle = '#eef2ff'; g.font = '600 52px "Space Grotesk", sans-serif';
+    g.fillText(steps[step], 60, 215);
+    // ring
+    const cx = 300, cy = 470, r = 165, pct = Math.round(p * 100);
+    g.lineWidth = 22; g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    const grd = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    grd.addColorStop(0, '#3ee6ff'); grd.addColorStop(0.5, '#2f7bff'); grd.addColorStop(1, step === 3 ? '#3dffa0' : '#8b6bff');
+    g.strokeStyle = grd; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, p)); g.stroke();
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '600 110px "Space Grotesk", sans-serif';
+    g.fillText(pct + '%', cx, cy + 38);
+    g.fillStyle = accent; g.font = '500 24px "JetBrains Mono", monospace';
+    g.fillText(status[step].toUpperCase(), cx, cy + 250);
+    // checklist
+    const items = ['Display', 'Batteria', 'Scheda logica', 'Connettori'];
+    items.forEach((it, i) => {
+      const y = 840 + i * 78;
+      g.fillStyle = 'rgba(255,255,255,.06)'; roundRect(g, 60, y - 46, 480, 62, 18); g.fill();
+      g.textAlign = 'left'; g.fillStyle = '#c9d3f0'; g.font = '500 28px Inter, sans-serif'; g.fillText(it, 92, y - 6);
+      const bad = it === 'Batteria' && (step === 1 || step === 2);
+      const done = step === 3 || (step >= 1 && !bad) || (step === 0 && p > (i + 1) / 5);
+      g.textAlign = 'right'; g.font = '600 28px "JetBrains Mono", monospace';
+      g.fillStyle = bad ? '#ffb547' : done ? '#3dffa0' : '#5d6888';
+      g.fillText(bad ? (step === 2 ? 'SOSTITUZ.' : 'GUASTO') : done ? 'OK ✓' : '…', 510, y - 6);
+    });
+    chrome();
+  }
+  return {
+    tex,
+    update(mode, p, step) {
+      const now = new Date();
+      const key = mode === 'lock' ? 'l' + now.getHours() + ':' + now.getMinutes() : 'd' + step + ':' + Math.round(p * 100);
+      if (key === sig) return;
+      sig = key;
+      mode === 'lock' ? lock(now) : diag(p, step);
+      tex.needsUpdate = true;
+    },
+  };
 }
 function roundRect(g, x, y, w, h, r) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
@@ -67,8 +115,8 @@ function slab(w, h, d, r, mat) {
   g.center();
   return new THREE.Mesh(g, mat);
 }
-const outlineMat = new THREE.LineBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0, depthWrite: false });
 function outline(w = W + 0.06, h = H + 0.06, r = R + 0.02) {
+  const outlineMat = new THREE.LineBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0, depthWrite: false });
   const pts = rrShape(w, h, r).getPoints(24).map((p) => new THREE.Vector3(p.x, p.y, 0));
   const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), outlineMat);
   // corner ticks for a "blueprint" feel
@@ -235,6 +283,16 @@ export function initScene(canvas, { reduced }) {
   const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
   camera.position.set(0, 0, 10);
 
+  /* Post-processing: bloom makes screens, chips and outlines glow */
+  const lowPower = innerWidth < 700;
+  const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1 : 1.5));
+  composer.setSize(innerWidth, innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.32, 0.5, 0.92);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
   /* Background aurora */
   const bgMat = new THREE.ShaderMaterial({
     depthWrite: false,
@@ -270,17 +328,20 @@ export function initScene(canvas, { reduced }) {
   const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(3, 4, 5); scene.add(key);
   const rimA = new THREE.PointLight(0x3ee6ff, 30, 20); rimA.position.set(-4, 2, 2); scene.add(rimA);
   const rimB = new THREE.PointLight(0x8b6bff, 30, 20); rimB.position.set(4, -3, 1); scene.add(rimB);
+  const mouseLight = new THREE.PointLight(0xbfe6ff, 22, 9, 1.6); mouseLight.position.set(0, 0, 3); scene.add(mouseLight);
 
   /* Phone */
   const pivot = new THREE.Group(); scene.add(pivot);
   const phone = new THREE.Group(); pivot.add(phone);
 
-  const glass = slab(W, H, 0.03, R, new THREE.MeshPhysicalMaterial({ color: 0x9fc4ff, roughness: 0.02, metalness: 0, transmission: 0, transparent: true, opacity: 0.16, clearcoat: 1, clearcoatRoughness: 0, depthWrite: false }));
+  const glass = slab(W, H, 0.03, R, new THREE.MeshPhysicalMaterial({ color: 0x5a7fc0, roughness: 0.02, metalness: 0, transmission: 0, transparent: true, opacity: 0.07, clearcoat: 1, clearcoatRoughness: 0, depthWrite: false }));
   const island = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.2, 4, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }));
   island.rotation.z = Math.PI / 2; island.position.set(0, H / 2 - 0.13, -0.02); glass.add(island);
 
   // layer order: front → back
-  const layers = [glass, makeOLED(makeScreenTexture()), makeFrame(), makeBoard(), makeBattery(), makeBack()];
+  const screenUI = makeScreen();
+  screenUI.update('lock', 0, 0);
+  const layers = [glass, makeOLED(screenUI.tex), makeFrame(), makeBoard(), makeBattery(), makeBack()];
   const baseZ = [0.105, 0.08, 0, -0.02, -0.055, -0.1];
   const spread = [2.3, 1.45, 0.45, -0.45, -1.35, -2.3];
   const diag = [[-0.36, 0.3], [-0.2, 0.18], [0, 0], [0.12, -0.1], [0.26, -0.22], [0.4, -0.34]];
@@ -355,6 +416,27 @@ export function initScene(canvas, { reduced }) {
   });
   pivot.add(rings);
 
+  /* Orbiting micro-components around the phone (instanced) */
+  const debris = new THREE.Group(); pivot.add(debris);
+  const dm = new THREE.Matrix4(), dq = new THREE.Quaternion(), de = new THREE.Euler(), dp = new THREE.Vector3(), ds = new THREE.Vector3();
+  const makeSwarm = (geo, mat, n) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, n);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.userData.p = Array.from({ length: n }, () => ({
+      r: 2.1 + Math.random() * 1.4, a: Math.random() * TAU0, sp: (0.08 + Math.random() * 0.18) * (Math.random() > 0.5 ? 1 : -1),
+      y: (Math.random() - 0.5) * 3.2, tilt: (Math.random() - 0.5) * 0.6, rs: new THREE.Vector3(Math.random(), Math.random(), Math.random()).multiplyScalar(2),
+      sc: 0.6 + Math.random() * 0.8,
+    }));
+    debris.add(mesh); return mesh;
+  };
+  const TAU0 = Math.PI * 2;
+  const swarms = [
+    makeSwarm(new THREE.BoxGeometry(0.16, 0.11, 0.025), M.chip, lowPower ? 14 : 26),
+    makeSwarm(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 12), M.copper, lowPower ? 10 : 20),
+    makeSwarm(new THREE.BoxGeometry(0.05, 0.05, 0.05), M.glow, lowPower ? 6 : 12),
+    makeSwarm(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 14), M.screw, lowPower ? 8 : 14),
+  ];
+
   /* Scroll-driven state: deterministic keyframes computed from section positions */
   const isMobile = () => innerWidth < 1020;
   const TAU = Math.PI * 2;
@@ -370,12 +452,14 @@ export function initScene(canvas, { reduced }) {
   };
   const top = (sel) => { const el = document.querySelector(sel); return el.getBoundingClientRect().top + scrollY; };
   let keys = [];
+  const repRange = { a: 0, b: 1 };
   function buildKeys() {
     const vh = innerHeight;
     const serv = top('#servizi'), rep = top('#riparazioni'), repEl = document.getElementById('riparazioni');
     const repEnd = rep + repEl.offsetHeight - vh;
     const quote = top('#preventivo'), cont = top('#contatti');
     const span = repEnd - rep;
+    repRange.a = rep; repRange.b = repEnd;
     keys = [
       [0, poses.hero()], [Math.max(1, serv - vh * 0.9), poses.hero()], [serv, poses.serv()],
       [rep - vh, poses.serv()], [rep, poses.repIn()],
@@ -401,7 +485,7 @@ export function initScene(canvas, { reduced }) {
   addEventListener('load', buildKeys);
   new ResizeObserver(() => buildKeys()).observe(document.body);
   const S = { ...poses.hero() };
-  const intro = { s: 0.001, spin: -Math.PI * 1.5 };
+  const intro = { s: 0.001, spin: -Math.PI * 1.5, asm: reduced ? 0 : 1 };
 
   const labels = [...document.querySelectorAll('.repair__labels .lbl')];
   const v = new THREE.Vector3();
@@ -417,8 +501,12 @@ export function initScene(canvas, { reduced }) {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     bgMat.uniforms.uAspect.value = camera.aspect;
+    composer.setSize(innerWidth, innerHeight);
+    bloom.resolution.set(innerWidth / 2, innerHeight / 2);
   }
   addEventListener('resize', resize);
+  const dAxis = new THREE.Vector3(1, 0, 0.3).normalize();
+  const cOut = new THREE.Color(0x5fd8ff), cWarn = new THREE.Color(0xffb547), cOk = new THREE.Color(0x3dffa0), cTmp = new THREE.Color();
 
   const clock = new THREE.Clock();
   let visible = true;
@@ -435,6 +523,18 @@ export function initScene(canvas, { reduced }) {
     const e = S.explode;
     const k = e * e * (3 - 2 * e);
     const calm = 1 - k * 0.7; // less mouse wobble while open
+    const rp = THREE.MathUtils.clamp((scrollY - repRange.a) / Math.max(1, repRange.b - repRange.a), 0, 1);
+    const step = Math.min(3, Math.floor(rp * 4));
+    const inRepair = scrollY > repRange.a - innerHeight * 0.4 && scrollY < repRange.b + innerHeight * 0.3;
+    const asm = Math.max(k, intro.asm);
+    const ak = asm * asm * (3 - 2 * asm);
+    // battery swap during "Intervento"
+    const swap = step === 2 ? Math.sin(THREE.MathUtils.clamp(rp * 4 - 2, 0, 1) * Math.PI) * k : 0;
+    screenUI.update(inRepair && k > 0.15 ? 'diag' : 'lock', step === 3 ? 1 : (rp * 4) % 1, step);
+
+    // light follows the pointer: moving reflections on glass and metal
+    mouseLight.position.set(mouse.x * 4.2, -mouse.y * 2.4, 3);
+    mouseLight.intensity = reduced ? 0 : 22;
     const float = reduced ? 0 : Math.sin(t * 0.9) * 0.08 * calm;
     pivot.position.set(S.x + mouse.x * 0.15 * calm, S.y + float - mouse.y * 0.1 * calm, 0);
     pivot.scale.setScalar(S.s * intro.s);
@@ -445,19 +545,27 @@ export function initScene(canvas, { reduced }) {
     // layers: staggered so the stack opens like a fan
     const mob = isMobile() ? 0.8 : 1;
     layers.forEach((l, i) => {
-      const local = THREE.MathUtils.clamp(k * 1.25 - Math.abs(i - 2.5) * 0.05, 0, 1);
+      const local = THREE.MathUtils.clamp(ak * 1.25 - Math.abs(i - 2.5) * 0.05, 0, 1);
       const kk = local * local * (3 - 2 * local);
       l.position.set(diag[i][0] * kk * mob, diag[i][1] * kk * mob, baseZ[i] + spread[i] * kk * mob);
       l.rotation.y = Math.sin(t * 0.6 + i) * 0.03 * kk;
-      outlines[i].material.opacity = 0.55 * k;
+      l.rotation.z = 0;
+      if (i === 4 && swap > 0) { l.position.y += 0.95 * swap * mob; l.position.x += 0.75 * swap * mob; l.rotation.z = -0.35 * swap; }
+      // outline colour tells the story of each step
+      const warn = (step === 1 && (i === 3 || i === 4)) || (step === 2 && i === 4);
+      cTmp.copy(step === 3 ? cOk : warn ? cWarn : cOut);
+      const om = outlines[i].material;
+      om.color.lerp(cTmp, 0.12);
+      om.opacity = (warn ? 0.75 + 0.25 * Math.sin(t * 6) : 0.55) * k;
+      outlines[i].traverse((o) => { if (o.material && o !== outlines[i]) o.material = om; });
     });
-    glass.material.opacity = 0.16 + 0.12 * k;
+    glass.material.opacity = 0.07 + 0.1 * k;
 
     screws.forEach((s, i) => {
       const d = s.userData;
-      s.position.set(d.base.x + d.dir.x * k * mob, d.base.y + d.dir.y * k * mob, d.base.z + d.dir.z * k * 2.2 * mob);
-      s.rotation.y = k * d.spin;
-      s.visible = k > 0.02;
+      s.position.set(d.base.x + d.dir.x * ak * mob, d.base.y + d.dir.y * ak * mob, d.base.z + d.dir.z * ak * 2.2 * mob);
+      s.rotation.y = ak * d.spin;
+      s.visible = ak > 0.02;
     });
 
     guides.forEach((g, ci) => {
@@ -472,8 +580,24 @@ export function initScene(canvas, { reduced }) {
     const sp = (t * 0.35) % 1;
     const zFront = layers[0].position.z + 0.2, zBack = layers[5].position.z - 0.2;
     scan.position.set(THREE.MathUtils.lerp(layers[0].position.x, layers[5].position.x, sp), THREE.MathUtils.lerp(layers[0].position.y, layers[5].position.y, sp), THREE.MathUtils.lerp(zFront, zBack, sp));
-    scanMat.uniforms.uO.value = Math.max(0, k - 0.4) * 1.6 * Math.sin(sp * Math.PI);
+    scanMat.uniforms.uO.value = Math.max(0, k - 0.4) * 1.6 * Math.sin(sp * Math.PI) * (step === 0 ? 1 : 0.3);
     scanMat.uniforms.uT.value = t;
+
+    // debris orbit: visible around the closed phone, gone while it is open
+    const dv = S.ringO * (1 - k) * intro.s;
+    swarms.forEach((mesh) => {
+      mesh.visible = dv > 0.02;
+      if (!mesh.visible) return;
+      mesh.userData.p.forEach((o, i) => {
+        const a = o.a + t * o.sp;
+        dp.set(Math.cos(a) * o.r, o.y + Math.sin(a * 2 + i) * 0.12, Math.sin(a) * o.r * 0.55);
+        dp.applyAxisAngle(dAxis, o.tilt);
+        de.set(t * o.rs.x, t * o.rs.y, t * o.rs.z); dq.setFromEuler(de);
+        ds.setScalar(o.sc * dv);
+        dm.compose(dp, dq, ds); mesh.setMatrixAt(i, dm);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    });
 
     points.rotation.y = t * 0.02 + mouse.x * 0.05;
     points.rotation.x = mouse.y * 0.03;
@@ -497,13 +621,14 @@ export function initScene(canvas, { reduced }) {
       lbl.style.opacity = show ? Math.min(1, (k - 0.6) * 3) : 0;
     });
 
-    renderer.render(scene, camera);
+    composer.render();
   }
   tick();
 
   return {
     intro() {
       gsap.to(intro, { s: 1, spin: 0, duration: 2.4, ease: 'expo.out' });
+      gsap.to(intro, { asm: 0, duration: 2.2, delay: 0.25, ease: 'power3.inOut' });
     },
   };
 }

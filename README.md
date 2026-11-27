@@ -11,6 +11,9 @@ Il sito ufficiale (poggiotech.it) è oggi una pagina "coming soon": questa demo 
 
 - **Smartphone 3D in tempo reale** (Three.js) costruito interamente in codice: vetro, display OLED, telaio con tasti, scheda logica con chip e schermature, fotocamere, batteria, scocca e viti.
 - **Exploded view guidata dallo scroll** nella sezione Riparazioni: il telefono si apre strato per strato, con linee guida, contorni "blueprint", raggio di scansione ed etichette dei componenti. Funziona anche da smartphone.
+- **Schermo live**: blocco schermo con orologio reale nell'hero; durante la riparazione diventa un'app di diagnosi con anello di avanzamento e checklist (Diagnosi → guasto batteria in arancione → sostituzione → collaudo verde al 100%).
+- **Sostituzione batteria animata** nello step "Intervento" e contorni colorati che raccontano ogni fase.
+- Post-processing **bloom** (UnrealBloomPass), **luce che segue il puntatore** con riflessi su vetro e metallo, sciame di micro-componenti in orbita (InstancedMesh), animazione d'ingresso in cui il telefono si **assembla** pezzo per pezzo.
 - Sfondo aurora in shader GLSL, particelle, anelli orbitali e parallasse col mouse.
 - Smooth scroll (Lenis), animazioni di testo e reveal (GSAP + ScrollTrigger), bottoni magnetici, card con tilt 3D e glow.
 - **Preventivo in 30 secondi**: form che compone il messaggio e apre WhatsApp verso il negozio.
