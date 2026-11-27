@@ -143,8 +143,8 @@ main,.footer{position:relative;z-index:2}
 
 /* Repair (scroll-driven) */
 .repair{height:420vh;position:relative}
-.repair__sticky{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:minmax(320px,460px) 1fr;align-items:center;padding:0 var(--pad);gap:40px}
-.repair__copy{background:rgba(5,7,15,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:30px;border-radius:var(--r);border:1px solid var(--line)}
+.repair__sticky{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:minmax(320px,min(34vw,520px)) 1fr;align-items:center;padding:92px var(--pad) 24px;gap:40px}
+.repair__copy{container-type:inline-size;background:rgba(5,7,15,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:30px;border-radius:var(--r);border:1px solid var(--line)}
 .repair__steps{list-style:none;margin-top:32px;display:grid;gap:4px}
 .repair__steps li{display:flex;gap:16px;padding:14px 0;border-top:1px solid var(--line);opacity:.35;transition:opacity .5s}
 .repair__steps li.is-active{opacity:1}
@@ -162,6 +162,17 @@ main,.footer{position:relative;z-index:2}
 .lbl.is-bottom{translate:-50% 30px}
 .lbl.is-bottom::after{top:auto;bottom:100%;background:linear-gradient(var(--cyan),var(--blue-2))}
 .lbl.is-bottom::before{top:auto;bottom:calc(100% + 26px)}
+
+/* Nav collapses to the burger whenever its links would not fit (also with large browser font sizes) */
+.nav{container-type:inline-size}
+@container (max-width: 66rem){ .nav__links,.nav__status{display:none} .nav__burger{display:block} .nav .btn--sm{margin-left:auto} }
+@container (max-width: 30rem){ .nav .btn--sm{display:none} .nav__burger{margin-left:auto} }
+
+/* Headline always fits its card: size follows the card width, not the screen */
+.repair__copy .h2{font-size:clamp(1.7rem,12.5cqi,4.2rem)}
+h1,h2,h3,.contact b{overflow-wrap:break-word}
+.contact b{overflow-wrap:anywhere}
+.btn,.nav__links a,.seg button,.chips span{white-space:nowrap}
 
 /* Quote */
 .quote{display:grid;gap:26px;padding:clamp(24px,4vw,48px);border-radius:28px;background:linear-gradient(160deg,rgba(22,30,58,.8),rgba(10,14,28,.9));border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
@@ -224,6 +235,7 @@ main,.footer{position:relative;z-index:2}
 .js .reveal-up{opacity:0;transform:translateY(30px)}
 
 /* Responsive */
+@media (max-width:1280px){.nav__status{display:none}}
 @media (max-width:1020px){
   .nav__links,.nav__status{display:none}
   .nav .btn--sm{margin-left:auto}
@@ -234,7 +246,7 @@ main,.footer{position:relative;z-index:2}
   .repair{height:380vh}
   .repair__sticky{grid-template-columns:1fr;align-items:start;padding:84px 16px 0;height:100svh}
   .repair__copy{padding:18px 20px}
-  .repair__copy .h2{font-size:clamp(1.7rem,7.5vw,2.4rem)}
+  .repair__copy .h2{font-size:clamp(1.5rem,8.5cqi,2.4rem)}
   .repair__copy .h2 br{display:none}
   .repair__steps{margin-top:14px}
   .repair__steps li{display:none;border-top:0;padding:6px 0 0}

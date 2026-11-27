@@ -154,7 +154,7 @@ function makeOLED(tex) {
   screen.position.z = 0.024; g.add(screen);
   // display flex cable hanging from the bottom
   const flex = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.008), M.flex);
-  flex.position.set(0.25, -H / 2 + 0.05, -0.03); flex.rotation.x = -0.35; g.add(flex);
+  flex.position.set(0.25, -H / 2 + 0.42, -0.028); g.add(flex);
   return g;
 }
 
@@ -268,6 +268,129 @@ function makeBack() {
   return g;
 }
 
+/* ---------- detailed components for the orbit ---------- */
+function labelTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function makeSatellites() {
+  const parts = [];
+  const add = (g, base = 1) => { g.userData.base = base; parts.push(g); return g; };
+  const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; };
+
+  // CPU: substrate, gold pads on the sides, nickel heat-spreader with engraving
+  {
+    const g = new THREE.Group();
+    g.add(slab(0.46, 0.46, 0.03, 0.03, new THREE.MeshStandardMaterial({ color: 0x1f6b4a, roughness: 0.5, metalness: 0.2 })));
+    for (let i = 0; i < 9; i++) {
+      const o = -0.18 + i * 0.045;
+      g.add(box(0.025, 0.012, 0.005, M.gold, o, -0.215, 0.018), box(0.025, 0.012, 0.005, M.gold, o, 0.215, 0.018));
+      g.add(box(0.012, 0.025, 0.005, M.gold, -0.215, o, 0.018), box(0.012, 0.025, 0.005, M.gold, 0.215, o, 0.018));
+    }
+    const lid = slab(0.32, 0.32, 0.03, 0.03, new THREE.MeshStandardMaterial({ color: 0x9aa4b4, metalness: 1, roughness: 0.32 }));
+    lid.position.z = 0.03; g.add(lid);
+    const eng = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ transparent: true, map: labelTex(256, 256, (x, w) => {
+      x.fillStyle = 'rgba(40,48,64,.75)'; x.font = '600 46px "Space Grotesk"'; x.textAlign = 'center'; x.fillText('PT-X1', w / 2, 120);
+      x.font = '22px "JetBrains Mono"'; x.fillText('8-CORE · 5.2GHz', w / 2, 165);
+    }) }));
+    eng.position.z = 0.047; g.add(eng);
+    add(g, 1.1);
+  }
+  // RAM stick: green PCB, 8 chips, gold edge contacts, notch
+  {
+    const g = new THREE.Group();
+    g.add(slab(0.95, 0.24, 0.012, 0.015, new THREE.MeshStandardMaterial({ color: 0x0e5a3a, roughness: 0.45, metalness: 0.2 })));
+    for (let i = 0; i < 8; i++) g.add(box(0.085, 0.11, 0.014, M.chip, -0.39 + i * 0.111, 0.025, 0.012));
+    for (let i = 0; i < 30; i++) if (i !== 17) g.add(box(0.018, 0.04, 0.003, M.gold, -0.44 + i * 0.03, -0.1, 0.008));
+    const heat = box(0.92, 0.13, 0.004, new THREE.MeshStandardMaterial({ color: 0x2b3550, metalness: 0.9, roughness: 0.3 }), 0, 0.04, 0.022); g.add(heat);
+    add(g, 1.0);
+  }
+  // M.2 SSD: black PCB, controller + NAND, label, gold key contacts
+  {
+    const g = new THREE.Group();
+    g.add(slab(0.8, 0.22, 0.012, 0.02, new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.4, metalness: 0.3 })));
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.18), new THREE.MeshStandardMaterial({ roughness: 0.6, map: labelTex(512, 150, (x, w, h) => {
+      x.fillStyle = '#0d1020'; x.fillRect(0, 0, w, h); const gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#3ee6ff'); gr.addColorStop(1, '#8b6bff');
+      x.fillStyle = gr; x.fillRect(0, 0, 10, h); x.fillStyle = '#eef2ff'; x.font = '600 44px "Space Grotesk"'; x.fillText('NVMe 2TB', 34, 70);
+      x.fillStyle = '#9aa6c7'; x.font = '24px "JetBrains Mono"'; x.fillText('PCIe 4.0 · 7000 MB/s', 34, 112);
+    }) }));
+    lab.position.set(0.04, 0, 0.018); g.add(lab);
+    for (let i = 0; i < 9; i++) g.add(box(0.012, 0.03, 0.003, M.gold, -0.39, -0.08 + i * 0.02, 0.008));
+    add(g, 1.0);
+  }
+  // SIM card with cut corner and contact plate
+  {
+    const g = new THREE.Group();
+    const sh = new THREE.Shape(); sh.moveTo(-0.17, -0.25); sh.lineTo(0.17, -0.25); sh.lineTo(0.17, 0.18); sh.lineTo(0.1, 0.25); sh.lineTo(-0.17, 0.25); sh.lineTo(-0.17, -0.25);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.004, bevelSegments: 2 }); geo.center();
+    g.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0x1d3f9e, roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 })));
+    const chip = slab(0.18, 0.15, 0.004, 0.025, M.gold); chip.position.set(0, 0.02, 0.012); g.add(chip);
+    const lines = new THREE.LineBasicMaterial({ color: 0x6b4f1c });
+    [[-0.09, 0.02, 0.09, 0.02], [0, -0.055, 0, 0.095], [-0.09, -0.02, -0.02, -0.02], [0.02, 0.06, 0.09, 0.06]].forEach(([x1, y1, x2, y2]) => {
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1, y1, 0.0145), new THREE.Vector3(x2, y2, 0.0145)]), lines));
+    });
+    add(g, 1.0);
+  }
+  // Camera module: housing + 2 lenses with rings
+  {
+    const g = new THREE.Group();
+    g.add(slab(0.42, 0.24, 0.07, 0.05, M.chip));
+    [-0.1, 0.1].forEach((x) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 10, 32), M.lensRing); ring.position.set(x, 0, 0.045); g.add(ring);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.068, 32), M.lens); lens.position.set(x, 0, 0.042); g.add(lens);
+      const glint = new THREE.Mesh(new THREE.CircleGeometry(0.018, 16), new THREE.MeshBasicMaterial({ color: 0x6aa8ff })); glint.position.set(x + 0.02, 0.02, 0.043); g.add(glint);
+    });
+    const flex = box(0.12, 0.25, 0.006, M.flex, 0.12, -0.2, -0.01); g.add(flex);
+    add(g, 1.05);
+  }
+  // USB-C connector
+  {
+    const g = new THREE.Group();
+    const shell = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.18, 6, 16), new THREE.MeshStandardMaterial({ color: 0xd9dfe9, metalness: 1, roughness: 0.18 }));
+    shell.rotation.z = Math.PI / 2; shell.scale.set(1, 1, 0.45); g.add(shell);
+    const tongue = box(0.2, 0.03, 0.02, M.chip, 0, 0, 0.012); g.add(tongue);
+    const boot = slab(0.34, 0.16, 0.08, 0.06, new THREE.MeshStandardMaterial({ color: 0x1a1d27, roughness: 0.5 })); boot.position.x = -0.3; g.add(boot);
+    add(g, 1.0);
+  }
+  // Electrolytic capacitor
+  {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 28), new THREE.MeshStandardMaterial({ color: 0x1c3fa8, roughness: 0.35, metalness: 0.3 }));
+    g.add(body);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.006, 28), M.shield); cap.position.y = 0.102; g.add(cap);
+    const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0705, 0.0705, 0.2, 28, 1, true, 0, 0.6), new THREE.MeshStandardMaterial({ color: 0xcfd8ea, roughness: 0.5 })); g.add(stripe);
+    [-0.025, 0.025].forEach((x) => { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.14, 8), M.screw); leg.position.set(x, -0.17, 0); g.add(leg); });
+    g.rotation.x = Math.PI / 2;
+    const w = new THREE.Group(); w.add(g); add(w, 1.0);
+  }
+  // Phone battery (mini)
+  {
+    const g = new THREE.Group();
+    g.add(slab(0.34, 0.56, 0.03, 0.04, new THREE.MeshStandardMaterial({ color: 0x1b1e28, roughness: 0.35, metalness: 0.6 })));
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.5), new THREE.MeshStandardMaterial({ roughness: 0.5, map: labelTex(160, 260, (x, w, h) => {
+      x.fillStyle = '#1b1e28'; x.fillRect(0, 0, w, h); x.fillStyle = '#3dffa0'; x.fillRect(16, 16, 8, h - 32);
+      x.fillStyle = '#eef2ff'; x.font = '600 30px "Space Grotesk"'; x.fillText('Li-ion', 36, 120); x.fillStyle = '#9aa6c7'; x.font = '16px "JetBrains Mono"'; x.fillText('4450mAh', 36, 150);
+    }) }));
+    lab.position.z = 0.022; g.add(lab);
+    const tab = box(0.12, 0.08, 0.006, M.flex, 0.06, 0.31, 0.005); g.add(tab);
+    add(g, 0.95);
+  }
+  // Two precision screws (Phillips head + thread)
+  for (let k = 0; k < 2; k++) {
+    const g = new THREE.Group();
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.035, 24), M.screw); g.add(head);
+    const slotMat = new THREE.MeshStandardMaterial({ color: 0x5a6274, metalness: 1, roughness: 0.4 });
+    const s1 = box(0.1, 0.012, 0.016, slotMat, 0, 0.018, 0); s1.rotation.x = Math.PI / 2; g.add(s1);
+    const s2 = s1.clone(); s2.rotation.z = Math.PI / 2; g.add(s2);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.2, 14), M.screw); shaft.position.y = -0.115; g.add(shaft);
+    for (let i = 0; i < 6; i++) { const th = new THREE.Mesh(new THREE.TorusGeometry(0.029, 0.006, 6, 18), M.screw); th.rotation.x = Math.PI / 2; th.position.y = -0.04 - i * 0.03; g.add(th); }
+    g.rotation.x = Math.PI / 2;
+    const w = new THREE.Group(); w.add(g); add(w, 0.9);
+  }
+  return parts;
+}
+
 export function initScene(canvas, { reduced }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -328,7 +451,7 @@ export function initScene(canvas, { reduced }) {
   const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(3, 4, 5); scene.add(key);
   const rimA = new THREE.PointLight(0x3ee6ff, 30, 20); rimA.position.set(-4, 2, 2); scene.add(rimA);
   const rimB = new THREE.PointLight(0x8b6bff, 30, 20); rimB.position.set(4, -3, 1); scene.add(rimB);
-  const mouseLight = new THREE.PointLight(0xbfe6ff, 22, 9, 1.6); mouseLight.position.set(0, 0, 3); scene.add(mouseLight);
+  const mouseLight = new THREE.PointLight(0xbfe6ff, 9, 12, 1.2); mouseLight.position.set(0, 0, 5); scene.add(mouseLight);
 
   /* Phone */
   const pivot = new THREE.Group(); scene.add(pivot);
@@ -416,26 +539,22 @@ export function initScene(canvas, { reduced }) {
   });
   pivot.add(rings);
 
-  /* Orbiting micro-components around the phone (instanced) */
-  const debris = new THREE.Group(); pivot.add(debris);
-  const dm = new THREE.Matrix4(), dq = new THREE.Quaternion(), de = new THREE.Euler(), dp = new THREE.Vector3(), ds = new THREE.Vector3();
-  const makeSwarm = (geo, mat, n) => {
-    const mesh = new THREE.InstancedMesh(geo, mat, n);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.userData.p = Array.from({ length: n }, () => ({
-      r: 2.1 + Math.random() * 1.4, a: Math.random() * TAU0, sp: (0.08 + Math.random() * 0.18) * (Math.random() > 0.5 ? 1 : -1),
-      y: (Math.random() - 0.5) * 3.2, tilt: (Math.random() - 0.5) * 0.6, rs: new THREE.Vector3(Math.random(), Math.random(), Math.random()).multiplyScalar(2),
-      sc: 0.6 + Math.random() * 0.8,
-    }));
-    debris.add(mesh); return mesh;
-  };
-  const TAU0 = Math.PI * 2;
-  const swarms = [
-    makeSwarm(new THREE.BoxGeometry(0.16, 0.11, 0.025), M.chip, lowPower ? 14 : 26),
-    makeSwarm(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 12), M.copper, lowPower ? 10 : 20),
-    makeSwarm(new THREE.BoxGeometry(0.05, 0.05, 0.05), M.glow, lowPower ? 6 : 12),
-    makeSwarm(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 14), M.screw, lowPower ? 8 : 14),
-  ];
+  /* Real components riding the two orbit rings, evenly spaced like satellites */
+  const sats = makeSatellites();
+  const qParent = new THREE.Quaternion(), qWobble = new THREE.Quaternion(), eWobble = new THREE.Euler();
+  const ringMeshes = rings.children;
+  sats.forEach((part, i) => {
+    const ring = ringMeshes[i % 2];
+    const n = Math.ceil(sats.length / 2);
+    part.userData.r = ring.geometry.parameters.radius;
+    part.userData.a0 = (Math.floor(i / 2) / n) * Math.PI * 2 + (i % 2) * 0.5;
+    part.userData.sp = i % 2 ? -0.09 : 0.07;
+    part.userData.spin = 0.25 + (i % 3) * 0.12;
+    ring.add(part);
+    // tiny glowing node where the part is "docked" on the ring
+    const node = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), M.glow);
+    node.position.set(0, 0, 0); part.add(node);
+  });
 
   /* Scroll-driven state: deterministic keyframes computed from section positions */
   const isMobile = () => innerWidth < 1020;
@@ -505,7 +624,6 @@ export function initScene(canvas, { reduced }) {
     bloom.resolution.set(innerWidth / 2, innerHeight / 2);
   }
   addEventListener('resize', resize);
-  const dAxis = new THREE.Vector3(1, 0, 0.3).normalize();
   const cOut = new THREE.Color(0x5fd8ff), cWarn = new THREE.Color(0xffb547), cOk = new THREE.Color(0x3dffa0), cTmp = new THREE.Color();
 
   const clock = new THREE.Clock();
@@ -533,13 +651,12 @@ export function initScene(canvas, { reduced }) {
     screenUI.update(inRepair && k > 0.15 ? 'diag' : 'lock', step === 3 ? 1 : (rp * 4) % 1, step);
 
     // light follows the pointer: moving reflections on glass and metal
-    mouseLight.position.set(mouse.x * 4.2, -mouse.y * 2.4, 3);
-    mouseLight.intensity = reduced ? 0 : 22;
+    mouseLight.position.set(mouse.x * 4.2, -mouse.y * 2.4, 5);
+    mouseLight.intensity = reduced ? 0 : 9;
     const float = reduced ? 0 : Math.sin(t * 0.9) * 0.08 * calm;
     pivot.position.set(S.x + mouse.x * 0.15 * calm, S.y + float - mouse.y * 0.1 * calm, 0);
     pivot.scale.setScalar(S.s * intro.s);
     phone.rotation.set(S.rx + mouse.y * 0.12 * calm, S.ry + intro.spin + mouse.x * 0.22 * calm, S.rz);
-    rings.rotation.z = t * 0.15;
     ringMat.opacity = 0.25 * S.ringO;
 
     // layers: staggered so the stack opens like a fan
@@ -583,21 +700,21 @@ export function initScene(canvas, { reduced }) {
     scanMat.uniforms.uO.value = Math.max(0, k - 0.4) * 1.6 * Math.sin(sp * Math.PI) * (step === 0 ? 1 : 0.3);
     scanMat.uniforms.uT.value = t;
 
-    // debris orbit: visible around the closed phone, gone while it is open
+    // satellites: glide along their ring, slow self-spin, fade out while the phone is open
     const dv = S.ringO * (1 - k) * intro.s;
-    swarms.forEach((mesh) => {
-      mesh.visible = dv > 0.02;
-      if (!mesh.visible) return;
-      mesh.userData.p.forEach((o, i) => {
-        const a = o.a + t * o.sp;
-        dp.set(Math.cos(a) * o.r, o.y + Math.sin(a * 2 + i) * 0.12, Math.sin(a) * o.r * 0.55);
-        dp.applyAxisAngle(dAxis, o.tilt);
-        de.set(t * o.rs.x, t * o.rs.y, t * o.rs.z); dq.setFromEuler(de);
-        ds.setScalar(o.sc * dv);
-        dm.compose(dp, dq, ds); mesh.setMatrixAt(i, dm);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
+    sats.forEach((part) => {
+      const d = part.userData;
+      part.visible = dv > 0.02;
+      if (!part.visible) return;
+      const a = d.a0 + t * d.sp;
+      part.position.set(Math.cos(a) * d.r, Math.sin(a) * d.r, 0);
+      // face the camera (cancel the ring's rotation), then add a gentle showcase tilt
+      part.parent.getWorldQuaternion(qParent).invert();
+      qWobble.setFromEuler(eWobble.set(Math.sin(t * 0.5 + d.a0) * 0.45, Math.sin(t * d.spin + d.a0 * 2) * 0.7, Math.sin(t * 0.3 + d.a0) * 0.2));
+      part.quaternion.copy(qParent).multiply(camera.quaternion).multiply(qWobble);
+      part.scale.setScalar(d.base * (isMobile() ? 1.15 : 1.75) * Math.min(1, dv * 1.4));
     });
+    rings.rotation.z = t * 0.04;
 
     points.rotation.y = t * 0.02 + mouse.x * 0.05;
     points.rotation.x = mouse.y * 0.03;
