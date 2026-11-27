@@ -75,7 +75,7 @@ gsap.utils.toArray('.split-words').forEach((el) => {
     scrollTrigger: { trigger: el, start: 'top 85%' },
   });
 });
-gsap.utils.toArray('.section .reveal-up, .card, .quote, .facts > div, .hours, .map, .contact').forEach((el) => {
+gsap.utils.toArray('.section .reveal-up, .card, .review, .quote, .facts > div, .hours, .map, .contact').forEach((el) => {
   gsap.fromTo(el, { opacity: 0, y: 40 }, {
     opacity: 1, y: 0, duration: 1.1, ease: 'expo.out',
     scrollTrigger: { trigger: el, start: 'top 90%', onEnter: () => el.classList.add('is-in') },
@@ -175,12 +175,12 @@ function romeNow() {
 }
 function updateOpen() {
   const { day, min } = romeNow();
-  const slots = [[510, 750], [900, 1140]];
+  const slots = day === 6 ? [[510, 750]] : [[510, 750], [900, 1140]];
   const open = day !== 0 && slots.some(([a, b]) => min >= a && min < b);
   const el = document.getElementById('openStatus');
   el.classList.toggle('is-open', open);
   let txt = open ? 'Aperto ora' : 'Chiuso ora';
-  if (!open && day !== 0 && min < 900 && min >= 750) txt = 'Riapre alle 15:00';
+  if (!open && day !== 0 && day !== 6 && min < 900 && min >= 750) txt = 'Riapre alle 15:00';
   else if (!open && day !== 0 && min < 510) txt = 'Apre alle 08:30';
   el.querySelector('span').textContent = txt;
   document.querySelectorAll('.hours li').forEach((li) => li.classList.toggle('is-today', +li.dataset.d === day));

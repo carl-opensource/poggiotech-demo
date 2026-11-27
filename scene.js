@@ -366,7 +366,7 @@ export function initScene(canvas, { reduced }) {
     repOpen: () => ({ x: P(0.05, 2.1), y: P(-1.45, -0.1), rx: 0.36, ry: TAU - 0.8, rz: 0.06, s: P(0.5, 0.92), explode: 1, ringO: 0 }),
     repHold: () => ({ x: P(0.05, 2.1), y: P(-1.45, -0.1), rx: 0.34, ry: TAU - 0.92, rz: 0.06, s: P(0.5, 0.92), explode: 1, ringO: 0 }),
     quote: () => ({ x: P(1.8, 4.2), y: 1.4, rx: 0.15, ry: TAU + 0.4, rz: 0.4, s: 0.55, explode: 0, ringO: 0.2 }),
-    final: () => ({ x: P(0.9, 3.0), y: P(-1.6, -0.3), rx: 0.1, ry: TAU * 2 - 0.5, rz: 0.1, s: P(0.6, 0.95), explode: 0, ringO: 1 }),
+    final: () => ({ x: P(1.3, 3.9), y: P(1.9, 1.0), rx: 0.1, ry: TAU * 2 - 0.5, rz: 0.1, s: P(0.45, 0.72), explode: 0, ringO: 1 }),
   };
   const top = (sel) => { const el = document.querySelector(sel); return el.getBoundingClientRect().top + scrollY; };
   let keys = [];

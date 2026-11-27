@@ -27,14 +27,15 @@
     "@type": "ComputerStore",
     "name": "PoggioTech",
     "image": "https://carl-opensource.github.io/poggiotech-demo/og.png",
-    "telephone": "+39 0386 733659",
+    "telephone": "+39 350 065 9203",
     "email": "info@poggiotech.it",
     "address": { "@type": "PostalAddress", "streetAddress": "Via Giacomo Matteotti 49", "addressLocality": "Poggio Rusco", "postalCode": "46025", "addressRegion": "MN", "addressCountry": "IT" },
     "openingHoursSpecification": [
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "08:30", "closes": "12:30" },
-      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], "opens": "15:00", "closes": "19:00" }
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "15:00", "closes": "19:00" }
     ],
-    "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.7", "reviewCount": "15" }
+    "geo": { "@type": "GeoCoordinates", "latitude": 44.9781461, "longitude": 11.1199344 },
+    "aggregateRating": { "@type": "AggregateRating", "ratingValue": "4.5", "reviewCount": "61" }
   }
   </script>
 </head>
@@ -60,6 +61,7 @@
       <a href="#riparazioni">Riparazioni</a>
       <a href="#spid">SPID</a>
       <a href="#negozio">Negozio</a>
+      <a href="#recensioni">Recensioni</a>
       <a href="#contatti">Contatti</a>
     </nav>
     <div class="nav__status" id="openStatus"><i></i><span>—</span></div>
@@ -75,7 +77,7 @@
     <!-- HERO -->
     <section class="hero" id="hero">
       <div class="hero__meta mono reveal-up">
-        <span>Poggio Rusco · MN</span><span>45.0°N 11.1°E</span><span>Dal negozio sotto casa</span>
+        <span>Poggio Rusco · MN</span><span>44.978°N 11.120°E</span><span>4,5★ su Google · 61 recensioni</span>
       </div>
       <h1 class="hero__title">
         <span class="line"><span class="split">La tecnologia,</span></span>
@@ -84,12 +86,12 @@
       <p class="hero__sub reveal-up">Vendita, riparazioni e assistenza per computer, smartphone e stampanti. SPID, spedizioni e consulenza IT — tutto in Via Matteotti 49.</p>
       <div class="hero__cta reveal-up">
         <a href="#preventivo" class="btn magnetic"><span>Richiedi un preventivo</span><svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
-        <a href="tel:+390386733659" class="btn btn--ghost magnetic">0386 733659</a>
+        <a href="https://wa.me/393500659203" target="_blank" rel="noopener" class="btn btn--ghost magnetic">WhatsApp 350 065 9203</a>
       </div>
       <div class="hero__stats reveal-up">
-        <div><b class="count" data-to="4.7" data-dec="1">0</b><span>★ su Facebook</span></div>
-        <div><b class="count" data-to="1500" data-suffix="+">0</b><span>follower FB</span></div>
-        <div><b class="count" data-to="6">0</b><span>giorni su 7 aperti</span></div>
+        <div><b class="count" data-to="4.5" data-dec="1">0</b><span>★ su Google</span></div>
+        <div><b class="count" data-to="61">0</b><span>recensioni</span></div>
+        <div><b class="count" data-to="94" data-suffix="%">0</b><span>positive su Facebook</span></div>
       </div>
       <div class="hero__scroll mono"><i></i>Scorri</div>
     </section>
@@ -141,7 +143,7 @@
           <div class="card__glow"></div>
           <span class="card__tag mono">Logistica</span>
           <h3>Punto ritiro e spedizione pacchi</h3>
-          <p>Punto BRT Fermopoint e FedEx ProntoPacco: ritiri e spedisci in centro, negli orari del negozio.</p>
+          <p>Punto BRT Fermopoint e FedEx ProntoPacco in centro. In più: ritiro in negozio dei tuoi acquisti e consegna a domicilio.</p>
           <svg class="card__icon" viewBox="0 0 48 48"><path d="M6 15 24 6l18 9v18l-18 9-18-9Z M6 15l18 9 18-9 M24 24v18" fill="none" stroke="currentColor" stroke-width="2"/></svg>
         </article>
         <article class="card tilt">
@@ -245,9 +247,9 @@
         <div class="store__text">
           <p class="lead">PoggioTech è il negozio di informatica e telefonia di riferimento della Bassa mantovana: un banco dove portare il telefono che non si accende, scegliere il portatile giusto per la scuola o farsi attivare lo SPID con calma.</p>
           <div class="facts">
-            <div><b class="count" data-to="4.7" data-dec="1">0</b><span>valutazione media su 15 recensioni</span></div>
+            <div><b class="count" data-to="4.5" data-dec="1">0</b><span>su Google, 61 recensioni</span></div>
+            <div><b class="count" data-to="1500" data-suffix="+">0</b><span>follower su Facebook</span></div>
             <div><b class="count" data-to="770" data-suffix="+">0</b><span>follower su Instagram</span></div>
-            <div><b>eBay</b><span>store online attivo</span></div>
           </div>
           <div class="hours" id="hours">
             <h4 class="mono">Orari</h4>
@@ -257,7 +259,7 @@
               <li data-d="3"><span>Mercoledì</span><span>08:30–12:30 · 15:00–19:00</span></li>
               <li data-d="4"><span>Giovedì</span><span>08:30–12:30 · 15:00–19:00</span></li>
               <li data-d="5"><span>Venerdì</span><span>08:30–12:30 · 15:00–19:00</span></li>
-              <li data-d="6"><span>Sabato</span><span>08:30–12:30 · 15:00–19:00</span></li>
+              <li data-d="6"><span>Sabato</span><span>08:30–12:30</span></li>
               <li data-d="0"><span>Domenica</span><span>Chiuso</span></li>
             </ul>
           </div>
@@ -270,13 +272,27 @@
       </div>
     </section>
 
+    <!-- RECENSIONI -->
+    <section class="section reviews" id="recensioni">
+      <header class="section__head">
+        <p class="eyebrow mono">05 — Cosa dicono i clienti</p>
+        <h2 class="h2 split-words">4,5 stelle, 61 recensioni. Ecco cosa ritorna più spesso.</h2>
+      </header>
+      <div class="reviews__grid">
+        <article class="review tilt"><div class="card__glow"></div><div class="stars" aria-label="5 stelle">★★★★★</div><h3>Il PC da gaming, spiegato bene</h3><p>Genitori alle prese con il primo PC da gaming come regalo: accompagnati nella scelta dei componenti, senza sentirsi persi.</p><span class="mono">Tema ricorrente · Google</span></article>
+        <article class="review tilt"><div class="card__glow"></div><div class="stars" aria-label="5 stelle">★★★★★</div><h3>Risolto in pochi minuti</h3><p>Piccoli problemi sistemati subito al banco, senza lunghe attese.</p><span class="mono">Tema ricorrente · Google</span></article>
+        <article class="review tilt"><div class="card__glow"></div><div class="stars" aria-label="5 stelle">★★★★★</div><h3>Competenza e gentilezza</h3><p>Personale preparato, disponibile e corretto: è ciò che torna di più nelle recensioni, insieme ai prezzi onesti.</p><span class="mono">Tema ricorrente · Google</span></article>
+      </div>
+      <p class="reviews__note mono">Sintesi delle recensioni pubbliche su Google Maps (4,5★ · 61) e Facebook (94% positive · 14)</p>
+    </section>
+
     <!-- CTA FINAL -->
     <section class="final" id="contatti">
-      <p class="eyebrow mono">05 — Contatti</p>
+      <p class="eyebrow mono">06 — Contatti</p>
       <h2 class="final__title"><span class="split">Passa a</span><br/><span class="split"><em class="grad">trovarci.</em></span></h2>
       <div class="contact-grid">
-        <a href="tel:+390386733659" class="contact magnetic"><span class="mono">Telefono</span><b>0386 733659</b></a>
-        <a href="https://wa.me/393500659203" target="_blank" rel="noopener" class="contact magnetic"><span class="mono">WhatsApp</span><b>350 0659203</b></a>
+        <a href="https://wa.me/393500659203" target="_blank" rel="noopener" class="contact contact--main magnetic"><span class="mono">WhatsApp · canale principale</span><b>350 065 9203</b></a>
+        <a href="tel:+390386733659" class="contact magnetic"><span class="mono">Fisso · al momento non attivo</span><b>0386 733659</b></a>
         <a href="mailto:info@poggiotech.it" class="contact magnetic"><span class="mono">Email</span><b>info@poggiotech.it</b></a>
         <a href="https://www.google.com/maps/search/?api=1&query=Via+Giacomo+Matteotti+49+Poggio+Rusco" target="_blank" rel="noopener" class="contact magnetic"><span class="mono">Indirizzo</span><b>Via G. Matteotti 49</b></a>
       </div>

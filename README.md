@@ -32,4 +32,8 @@ Poi apri http://localhost:5173.
 
 ## Fonti delle informazioni
 
-Dati pubblici: scheda Google, pagine Facebook/Instagram di PoggioTech, profilo eBay, Fermopoint/FedEx, registri aziendali (P.IVA 02545730208).
+Dati pubblici verificati a novembre 2026:
+- Google Maps: 4,5★ su 61 recensioni; acquisti in negozio, ritiro in negozio, consegna a domicilio.
+- Facebook (1.528 follower, 94% di valutazioni positive su 14): orari aggiornati (lun–ven 08:30–12:30 / 15:00–19:00, sab 08:30–12:30), fisso momentaneamente non attivo → WhatsApp 350 065 9203, servizio SPID.
+- Instagram @poggiotech (770+ follower): corsi di informatica, ricondizionati.
+- eBay (store poggiotech), Fermopoint/BRT e FedEx ProntoPacco, registri aziendali (P.IVA 02545730208).
