@@ -10,13 +10,18 @@ const { gsap, ScrollTrigger } = window;
 
 /* Live screen: lock screen in the hero, diagnostic app while the phone is open */
 function makeScreen() {
+  const SC = 0.75;
   const c = document.createElement('canvas');
-  c.width = 600; c.height = 1240;
+  c.width = 600 * SC; c.height = 1240 * SC;
   const g = c.getContext('2d');
+  g.scale(SC, SC);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  let sig = '';
+  // re-uploaded while scrolling: no mipmap regeneration on every upload
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.anisotropy = 1;
+  let sig = '', lastDraw = 0;
   const steps = ['Diagnosi', 'Preventivo', 'Intervento', 'Collaudo'];
   const status = ['Scansione componenti…', 'Preventivo pronto · 1 guasto', 'Sostituzione batteria…', 'Tutto OK · pronto al ritiro'];
 
@@ -87,10 +92,14 @@ function makeScreen() {
     tex,
     update(mode, p, step) {
       const now = new Date();
-      const key = mode === 'lock' ? 'l' + now.getHours() + ':' + now.getMinutes() : 'd' + step + ':' + Math.round(p * 100);
+      const pq = Math.round(p * 25) / 25; // 4% steps
+      const key = mode === 'lock' ? 'l' + now.getHours() + ':' + now.getMinutes() : 'd' + step + ':' + pq;
       if (key === sig) return;
-      sig = key;
-      mode === 'lock' ? lock(now) : diag(p, step);
+      const ms = performance.now();
+      const modeChange = sig[0] !== key[0] || sig.split(':')[0] !== key.split(':')[0];
+      if (!modeChange && ms - lastDraw < 120) return; // at most ~8 uploads/s within a step
+      sig = key; lastDraw = ms;
+      mode === 'lock' ? lock(now) : diag(pq, step);
       tex.needsUpdate = true;
     },
   };
@@ -393,7 +402,10 @@ function makeSatellites() {
 
 export function initScene(canvas, { reduced }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Render scale: capped (retina at 2x was 18ms/frame with bloom), then adapted to the device at runtime
+  const PR_MAX = Math.min(devicePixelRatio, 1.25), PR_MIN = Math.min(devicePixelRatio, 0.7);
+  let pr = PR_MAX;
+  renderer.setPixelRatio(pr);
   renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -409,7 +421,7 @@ export function initScene(canvas, { reduced }) {
   /* Post-processing: bloom makes screens, chips and outlines glow */
   const lowPower = innerWidth < 700;
   const composer = new EffectComposer(renderer);
-  composer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1 : 1.5));
+  composer.setPixelRatio(pr);
   composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.32, 0.5, 0.92);
@@ -626,13 +638,31 @@ export function initScene(canvas, { reduced }) {
   addEventListener('resize', resize);
   const cOut = new THREE.Color(0x5fd8ff), cWarn = new THREE.Color(0xffb547), cOk = new THREE.Color(0x3dffa0), cTmp = new THREE.Color();
 
+  // QA hooks (used by the performance checks)
+  window.__pt = { renderer, composer, bloom, sats, points, scene, screenUI, get dpr() { return renderer.getPixelRatio(); }, setPR(v) { pr = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); resize(); } };
   const clock = new THREE.Clock();
+  let lastFrame = 0, frameAcc = 0, frameN = 0;
   let visible = true;
-  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; lastFrame = 0; });
   function tick() {
     requestAnimationFrame(tick);
-    if (!visible) return;
+    if (!visible || window.__ptPause) return;
+    const tStart = performance.now();
     const t = clock.getElapsedTime();
+    // adaptive resolution: watch the average frame time and trade pixels for smoothness
+    const now = performance.now();
+    if (lastFrame) {
+      const dt = now - lastFrame;
+      if (dt < 250) { frameAcc += dt; frameN++; }
+      if (frameN >= 90) {
+        const avg = frameAcc / frameN; frameAcc = 0; frameN = 0;
+        let next = pr;
+        if (avg > 19 && pr > PR_MIN) next = Math.max(PR_MIN, pr - 0.15);
+        else if (avg < 14 && pr < PR_MAX) next = Math.min(PR_MAX, pr + 0.1);
+        if (next !== pr) { pr = next; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); }
+      }
+    }
+    lastFrame = now;
     mouse.x += (mouse.tx - mouse.x) * 0.05;
     mouse.y += (mouse.ty - mouse.y) * 0.05;
 
@@ -739,6 +769,7 @@ export function initScene(canvas, { reduced }) {
     });
 
     composer.render();
+    if (window.__ptCost) window.__ptCost.push(performance.now() - tStart);
   }
   tick();
 
