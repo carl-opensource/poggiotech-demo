@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -23,7 +22,7 @@ function makeScreen() {
   tex.anisotropy = 1;
   let sig = '', lastDraw = 0;
   const steps = ['Diagnosi', 'Preventivo', 'Intervento', 'Collaudo'];
-  const status = ['Scansione componenti…', 'Preventivo pronto · 1 guasto', 'Sostituzione batteria…', 'Tutto OK · pronto al ritiro'];
+  const status = ['Scansione componenti…', 'Preventivo pronto · 2 guasti', 'Vetro e batteria…', 'Tutto OK · pronto al ritiro'];
 
   function wallpaper(dark) {
     const bg = g.createLinearGradient(0, 0, 600, 1240);
@@ -41,19 +40,21 @@ function makeScreen() {
     g.fillStyle = 'rgba(255,255,255,.85)'; roundRect(g, 220, 1185, 160, 10, 5); g.fill();
     g.fillStyle = '#000'; roundRect(g, 225, 36, 150, 44, 22); g.fill();
   }
-  function lock(now) {
+  function lock(now, healed) {
     wallpaper(false);
     g.fillStyle = 'rgba(255,255,255,.95)'; g.textAlign = 'center';
     g.font = '500 30px Inter, sans-serif';
     g.fillText(now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), 300, 210);
     g.font = '600 190px "Space Grotesk", sans-serif';
     g.fillText(now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), 300, 390);
-    g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, 60, 820, 480, 170, 40); g.fill();
-    g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 34px "Space Grotesk", sans-serif';
-    g.fillText('PoggioTech', 100, 885);
-    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '400 26px Inter, sans-serif';
-    g.fillText('Riparazione completata ✓', 100, 935);
-    g.fillStyle = '#3dffa0'; g.beginPath(); g.arc(495, 875, 10, 0, Math.PI * 2); g.fill();
+    if (healed) {
+      g.fillStyle = 'rgba(255,255,255,.12)'; roundRect(g, 60, 820, 480, 170, 40); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '600 34px "Space Grotesk", sans-serif';
+      g.fillText('PoggioTech', 100, 885);
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '400 26px Inter, sans-serif';
+      g.fillText('Riparazione completata ✓', 100, 935);
+      g.fillStyle = '#3dffa0'; g.beginPath(); g.arc(495, 875, 10, 0, Math.PI * 2); g.fill();
+    }
     chrome();
   }
   function diag(p, step) {
@@ -80,7 +81,7 @@ function makeScreen() {
       const y = 840 + i * 78;
       g.fillStyle = 'rgba(255,255,255,.06)'; roundRect(g, 60, y - 46, 480, 62, 18); g.fill();
       g.textAlign = 'left'; g.fillStyle = '#c9d3f0'; g.font = '500 28px Inter, sans-serif'; g.fillText(it, 92, y - 6);
-      const bad = it === 'Batteria' && (step === 1 || step === 2);
+      const bad = (it === 'Batteria' || it === 'Display') && (step === 1 || step === 2);
       const done = step === 3 || (step >= 1 && !bad) || (step === 0 && p > (i + 1) / 5);
       g.textAlign = 'right'; g.font = '600 28px "JetBrains Mono", monospace';
       g.fillStyle = bad ? '#ffb547' : done ? '#3dffa0' : '#5d6888';
@@ -90,16 +91,16 @@ function makeScreen() {
   }
   return {
     tex,
-    update(mode, p, step) {
+    update(mode, p, step, healed = true) {
       const now = new Date();
       const pq = Math.round(p * 25) / 25; // 4% steps
-      const key = mode === 'lock' ? 'l' + now.getHours() + ':' + now.getMinutes() : 'd' + step + ':' + pq;
+      const key = mode === 'lock' ? 'l' + (healed ? 1 : 0) + now.getHours() + ':' + now.getMinutes() : 'd' + step + ':' + pq;
       if (key === sig) return;
       const ms = performance.now();
       const modeChange = sig[0] !== key[0] || sig.split(':')[0] !== key.split(':')[0];
       if (!modeChange && ms - lastDraw < 120) return; // at most ~8 uploads/s within a step
       sig = key; lastDraw = ms;
-      mode === 'lock' ? lock(now) : diag(pq, step);
+      mode === 'lock' ? lock(now, healed) : diag(pq, step);
       tex.needsUpdate = true;
     },
   };
@@ -137,6 +138,123 @@ function outline(w = W + 0.06, h = H + 0.06, r = R + 0.02) {
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(ticks, 3));
   l.add(new THREE.LineSegments(tg, outlineMat));
   return l;
+}
+
+/* ---------- premium look: studio lighting, glass glare, cracked glass ---------- */
+function studioEnv() {
+  // a dark photo studio with softboxes and strip lights: crisp, long reflections on metal and glass
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(24, 14, 24), new THREE.MeshBasicMaterial({ color: 0x070a12, side: THREE.BackSide })));
+  const panel = (w, h, color, k, pos) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(...pos); m.lookAt(0, 0, 0); s.add(m);
+  };
+  panel(9, 3, 0xffffff, 3.4, [0, 6, 2]);       // overhead softbox
+  panel(1.1, 10, 0xe4ecff, 2.6, [-8, 0, 3]);   // left strip
+  panel(1.1, 10, 0xffffff, 2.2, [8, 0, -1]);   // right strip
+  panel(5, 5, 0xffffff, 1.4, [0, 1, 10]);      // front fill: reflection on the screen glass
+  panel(7, 2, 0x3ee6ff, 1.3, [-4, -5, -6]);    // cyan bounce
+  panel(7, 2, 0x8b6bff, 1.3, [5, -4, -7]);     // violet bounce
+  return s;
+}
+const SDF_RR = `float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }`;
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const IMPACT = [0.66, 0.3]; // where the phone was hit (canvas space, 0..1 from top-left)
+function crackTexture() {
+  const Wc = 512, Hc = 1060, c = document.createElement('canvas'); c.width = Wc; c.height = Hc;
+  const g = c.getContext('2d'), r = rng(7);
+  const ix = IMPACT[0] * Wc, iy = IMPACT[1] * Hc;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const rays = [];
+  const ray = (x, y, a, len, w, depth) => {
+    const pts = [[x, y]];
+    let d = 0;
+    while (d < len) {
+      const st = 14 + r() * 26; a += (r() - 0.5) * 0.5; d += st;
+      x += Math.cos(a) * st; y += Math.sin(a) * st; pts.push([x, y]);
+      if (depth < 2 && r() < 0.07) ray(x, y, a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.7), (len - d) * (0.3 + r() * 0.4), w * 0.6, depth + 1);
+    }
+    // glint pass (wide, faint) then the sharp fracture line, tapering
+    for (const [lw, al] of [[w * 3.6, 0.16], [w, 1]]) {
+      for (let i = 1; i < pts.length; i++) {
+        g.strokeStyle = `rgba(255,255,255,${al * (1 - i / pts.length * 0.55)})`;
+        g.lineWidth = Math.max(0.6, lw * (1 - i / pts.length * 0.75));
+        g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+      }
+    }
+    if (depth === 0) rays.push(pts);
+  };
+  const N = 14;
+  for (let i = 0; i < N; i++) ray(ix, iy, (i / N) * Math.PI * 2 + r() * 0.3, 300 + r() * 820, 3.4, 0);
+  // spider-web rings joining neighbouring rays
+  [3, 6, 10].forEach((k) => {
+    rays.forEach((a, i) => {
+      const b = rays[(i + 1) % rays.length];
+      if (!a[k] || !b[k] || r() < 0.25) return;
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(a[k][0], a[k][1]);
+      g.quadraticCurveTo((a[k][0] + b[k][0]) / 2 + (r() - 0.5) * 12, (a[k][1] + b[k][1]) / 2 + (r() - 0.5) * 12, b[k][0], b[k][1]); g.stroke();
+    });
+  });
+  // crushed glass at the impact point
+  const core = g.createRadialGradient(ix, iy, 0, ix, iy, 46);
+  core.addColorStop(0, 'rgba(255,255,255,.75)'); core.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = core; g.beginPath(); g.arc(ix, iy, 46, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 60; i++) {
+    const a = r() * Math.PI * 2, d0 = r() * 34, d1 = d0 + 6 + r() * 16;
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(ix + Math.cos(a) * d0, iy + Math.sin(a) * d0); g.lineTo(ix + Math.cos(a) * d1, iy + Math.sin(a) * d1); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+function makeCrack() {
+  const w = W - 0.12, h = H - 0.12;
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { map: { value: crackTexture() }, uGrow: { value: 0 }, uHeal: { value: 1 }, uImpact: { value: new THREE.Vector2(IMPACT[0], 1 - IMPACT[1]) } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform float uGrow, uHeal; uniform vec2 uImpact;
+      ${SDF_RR}
+      void main(){
+        vec2 p = (vUv - .5) * vec2(${w.toFixed(3)}, ${h.toFixed(3)});
+        float inside = 1. - smoothstep(-.004, .004, sdRR(p, vec2(${(w / 2).toFixed(3)}, ${(h / 2).toFixed(3)}), ${(R - 0.06).toFixed(3)}));
+        float a = texture2D(map, vUv).a;
+        // the crack spreads out from the impact point…
+        float r = length((vUv - uImpact) * vec2(${(w / h).toFixed(3)}, 1.));
+        a *= 1. - smoothstep(uGrow * 1.05 - .06, uGrow * 1.05, r);
+        // …and a line of light "re-glazes" the glass from top to bottom
+        float line = 1.06 - uHeal * 1.12;
+        a *= 1. - smoothstep(line - .012, line + .012, vUv.y);
+        float act = step(.002, uHeal) * step(uHeal, .998) * step(.02, uGrow);
+        float seam = exp(-abs(vUv.y - line) * 120.) * act;
+        vec3 col = vec3(.93, .97, 1.) * a + vec3(.25, .92, 1.) * seam * 2.2;
+        gl_FragColor = vec4(col, max(a * .88, seam) * inside);
+      }`,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.renderOrder = 3;
+  return m;
+}
+function makeGlare() {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uP: { value: 0.5 }, uO: { value: 1 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uP, uO;
+      ${SDF_RR}
+      void main(){
+        vec2 p = (vUv - .5) * vec2(${W.toFixed(2)}, ${H.toFixed(2)});
+        float d0 = sdRR(p, vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)}), ${R.toFixed(3)});
+        float inside = 1. - smoothstep(-.003, .003, d0);
+        float d = vUv.x * .9 + vUv.y * .5 - uP;
+        float band = exp(-d * d * 70.) * .32 + exp(-pow(d - .16, 2.) * 500.) * .18;
+        float rim = exp(d0 * 60.) * .22;               // bright polished edge of the glass
+        gl_FragColor = vec4(vec3(.82, .92, 1.) * (band + rim) * inside * uO, 1.);
+      }`,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+  m.renderOrder = 4;
+  return m;
 }
 
 /* ---------- materials ---------- */
@@ -413,7 +531,8 @@ export function initScene(canvas, { reduced }) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = pmrem.fromScene(studioEnv(), 0.02).texture;
+  scene.environmentIntensity = 0.9;
 
   const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
   camera.position.set(0, 0, 10);
@@ -472,6 +591,9 @@ export function initScene(canvas, { reduced }) {
   const glass = slab(W, H, 0.03, R, new THREE.MeshPhysicalMaterial({ color: 0x5a7fc0, roughness: 0.02, metalness: 0, transmission: 0, transparent: true, opacity: 0.07, clearcoat: 1, clearcoatRoughness: 0, depthWrite: false }));
   const island = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.2, 4, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }));
   island.rotation.z = Math.PI / 2; island.position.set(0, H / 2 - 0.13, -0.02); glass.add(island);
+  const crack = makeCrack(); crack.position.z = 0.028; glass.add(crack);
+  const glare = makeGlare(); glare.position.z = 0.03; glass.add(glare);
+  const crackS = { g: 1, h: reduced ? 1 : 0, ig: 1, ih: reduced ? 1 : 0 };
 
   // layer order: front → back
   const screenUI = makeScreen();
@@ -518,6 +640,14 @@ export function initScene(canvas, { reduced }) {
   const scan = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.5, H + 0.5), scanMat);
   phone.add(scan);
 
+  /* Soft contact shadow + light pool under the floating phone */
+  const radial = (stops) => labelTex(256, 256, (x, w, h) => { const r = x.createRadialGradient(128, 128, 0, 128, 128, 128); stops.forEach(([o, c]) => r.addColorStop(o, c)); x.fillStyle = r; x.fillRect(0, 0, w, h); });
+  const floor = new THREE.Group();
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.9)'], [0.35, 'rgba(0,0,0,.55)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }));
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(62,160,255,.0)'], [0.42, 'rgba(62,190,255,.28)'], [0.6, 'rgba(110,107,255,.12)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  floor.add(pool, shadow); floor.rotation.x = -Math.PI / 2; floor.position.y = -H / 2 - 0.75;
+  pivot.add(floor);
+
   /* Particles */
   const N = innerWidth < 700 ? 900 : 2200;
   const pos = new Float32Array(N * 3), sizes = new Float32Array(N);
@@ -532,13 +662,15 @@ export function initScene(canvas, { reduced }) {
   const pMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { uTime: { value: 0 }, uPR: { value: renderer.getPixelRatio() } },
-    vertexShader: `attribute float aSize; uniform float uTime; uniform float uPR; varying float vA;
+    vertexShader: `attribute float aSize; uniform float uTime; uniform float uPR; varying float vA; varying float vB;
       void main(){ vec4 mv = modelViewMatrix * vec4(position,1.);
-        gl_PointSize = (1.5 + aSize*3.5) * uPR * (8. / -mv.z);
+        vB = clamp(abs(-mv.z - 10.) / 7., 0., 1.);            // distance from the focal plane (the phone)
+        gl_PointSize = (1.5 + aSize*3.5) * uPR * (8. / -mv.z) * (1. + vB * 2.4);
         vA = .35 + .65*abs(sin(uTime*.8 + aSize*20.));
         gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord-.5); if(d>.5) discard;
-        gl_FragColor = vec4(mix(vec3(.4,.7,1.), vec3(.6,.95,1.), vA), (1.-d*2.)*vA*.8); }`,
+    fragmentShader: `varying float vA; varying float vB; void main(){ float d = length(gl_PointCoord-.5); if(d>.5) discard;
+        float soft = 1. - smoothstep(mix(.32, 0., vB), .5, d);  // out-of-focus points become soft discs
+        gl_FragColor = vec4(mix(vec3(.4,.7,1.), vec3(.6,.95,1.), vA), soft * vA * mix(.8, .28, vB)); }`,
   });
   const points = new THREE.Points(pGeo, pMat); scene.add(points);
 
@@ -578,25 +710,41 @@ export function initScene(canvas, { reduced }) {
     repIn: () => ({ x: P(0.05, 2.1), y: P(-1.45, -0.1), rx: 0.42, ry: TAU - 0.62, rz: 0.06, s: P(0.5, 0.92), explode: 0, ringO: 0 }),
     repOpen: () => ({ x: P(0.05, 2.1), y: P(-1.45, -0.1), rx: 0.36, ry: TAU - 0.8, rz: 0.06, s: P(0.5, 0.92), explode: 1, ringO: 0 }),
     repHold: () => ({ x: P(0.05, 2.1), y: P(-1.45, -0.1), rx: 0.34, ry: TAU - 0.92, rz: 0.06, s: P(0.5, 0.92), explode: 1, ringO: 0 }),
+    cfg: () => ({ x: P(2.6, 7.2), y: P(2.6, 1.8), rx: 0.2, ry: TAU + 0.1, rz: 0.3, s: 0.4, explode: 0, ringO: 0 }),
     quote: () => ({ x: P(1.8, 4.2), y: 1.4, rx: 0.15, ry: TAU + 0.4, rz: 0.4, s: 0.55, explode: 0, ringO: 0.2 }),
+    stage: () => {
+      const el = document.getElementById('quoteStage');
+      if (!el || isMobile() || !el.offsetWidth) return poses.quote();
+      // place the phone in the middle of the sticky stage column, sized to it
+      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z, halfW = halfH * camera.aspect;
+      const r = el.getBoundingClientRect(), stickTop = parseFloat(getComputedStyle(el).top) || innerHeight * 0.12;
+      const cx = r.left + r.width / 2, cy = stickTop + r.height * 0.4;
+      const s = Math.min((r.height * 0.5 / innerHeight) * 2 * halfH / H, (r.width * 0.55 / innerWidth) * 2 * halfW / H * 1.6);
+      return { x: (cx / innerWidth * 2 - 1) * halfW, y: -(cy / innerHeight * 2 - 1) * halfH, rx: 0.18, ry: TAU - 0.5, rz: 0.08, s, explode: 0, ringO: 0 };
+    },
     final: () => ({ x: P(1.3, 3.9), y: P(1.9, 1.0), rx: 0.1, ry: TAU * 2 - 0.5, rz: 0.1, s: P(0.45, 0.72), explode: 0, ringO: 1 }),
   };
   const top = (sel) => { const el = document.querySelector(sel); return el.getBoundingClientRect().top + scrollY; };
   let keys = [];
-  const repRange = { a: 0, b: 1 };
+  const repRange = { a: 0, b: 1 }, stageRange = { a: 0, b: 1 };
   function buildKeys() {
     const vh = innerHeight;
     const serv = top('#servizi'), rep = top('#riparazioni'), repEl = document.getElementById('riparazioni');
     const repEnd = rep + repEl.offsetHeight - vh;
     const quote = top('#preventivo'), cont = top('#contatti');
+    const quoteEnd = quote + document.getElementById('preventivo').offsetHeight;
+    const cfg = top('#configuratore'), cfgEnd = cfg + document.getElementById('configuratore').offsetHeight;
     const span = repEnd - rep;
     repRange.a = rep; repRange.b = repEnd;
+    stageRange.a = quote - vh * 0.35; stageRange.b = quoteEnd - vh * 0.6;
     keys = [
       [0, poses.hero()], [Math.max(1, serv - vh * 0.9), poses.hero()], [serv, poses.serv()],
       [rep - vh, poses.serv()], [rep, poses.repIn()],
       [rep + span * 0.45, poses.repOpen()], [rep + span * 0.85, poses.repHold()],
-      [Math.max(repEnd + vh * 0.6, quote - vh * 0.3), poses.quote()],
-      [cont - vh, poses.quote()], [cont - vh * 0.1, poses.final()],
+      [repEnd + vh * 0.55, poses.cfg()], [Math.max(repEnd + vh * 0.6, cfgEnd - vh * 0.7), poses.cfg()],
+      [stageRange.a, poses.stage()], [stageRange.b, poses.stage()],
+      [Math.max(stageRange.b + 1, quoteEnd), poses.quote()],
+      [Math.max(quoteEnd + 2, cont - vh), poses.quote()], [Math.max(quoteEnd + 3, cont - vh * 0.1), poses.final()],
     ].sort((p, q) => p[0] - q[0]);
   }
   const target = {};
@@ -627,6 +775,56 @@ export function initScene(canvas, { reduced }) {
     mouse.ty = (e.clientY / innerHeight - 0.5) * 2;
   });
 
+  /* Interactive teardown: drag to rotate the open phone, click/tap a part to inspect it */
+  const repairEl = document.getElementById('riparazioni');
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const drag = { on: false, id: 0, x: 0, y: 0, lx: 0, ly: 0, moved: false, type: '' };
+  const user = { ry: 0, rx: 0, try: 0, trx: 0 };
+  let live = false, selected = -1, hover = -1, quoteFocus = -1, hoverPt = null;
+  const selAmt = layers.map(() => 0);
+  const blocked = (el) => el && el.closest && el.closest('.repair__copy, .part-card, .lbl, a, button, input, textarea, select, .nav, .mobile-menu');
+  function pick(cx, cy) {
+    ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(layers, true);
+    for (const h of hits) {
+      if (!h.object.isMesh) continue;
+      let o = h.object; while (o && !layers.includes(o)) o = o.parent;
+      if (o) return layers.indexOf(o);
+    }
+    return -1;
+  }
+  function setSelected(i, silent) {
+    if (i === selected) return;
+    selected = i;
+    labels.forEach((l, k) => l.classList.toggle('is-sel', k === i));
+    if (!silent) dispatchEvent(new CustomEvent('pt:select', { detail: { index: i } }));
+  }
+  addEventListener('pointerdown', (e) => {
+    if (!live || e.button > 0 || blocked(e.target)) return;
+    if (e.pointerType === 'mouse') e.preventDefault(); // no text selection while dragging
+    Object.assign(drag, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, type: e.pointerType });
+    repairEl.classList.add('is-dragging');
+  });
+  addEventListener('pointermove', (e) => {
+    if (drag.on && e.pointerId === drag.id) {
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+      if (drag.moved) {
+        user.try = THREE.MathUtils.clamp(user.try + (e.clientX - drag.lx) * 0.009, -1.5, 1.5);
+        if (drag.type === 'mouse') user.trx = THREE.MathUtils.clamp(user.trx + (e.clientY - drag.ly) * 0.006, -0.6, 0.6);
+      }
+      drag.lx = e.clientX; drag.ly = e.clientY;
+    } else if (live && e.pointerType === 'mouse') hoverPt = [e.clientX, e.clientY];
+  });
+  const endDrag = (e, cancel) => {
+    if (!drag.on || (e && e.pointerId !== drag.id)) return;
+    drag.on = false; repairEl.classList.remove('is-dragging');
+    if (!cancel && !drag.moved && live) setSelected(pick(e.clientX, e.clientY));
+  };
+  addEventListener('pointerup', (e) => endDrag(e, false));
+  addEventListener('pointercancel', (e) => endDrag(e, true));
+  labels.forEach((lbl, i) => lbl.addEventListener('click', () => setSelected(selected === i ? -1 : i)));
+
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
@@ -636,10 +834,11 @@ export function initScene(canvas, { reduced }) {
     bloom.resolution.set(innerWidth / 2, innerHeight / 2);
   }
   addEventListener('resize', resize);
-  const cOut = new THREE.Color(0x5fd8ff), cWarn = new THREE.Color(0xffb547), cOk = new THREE.Color(0x3dffa0), cTmp = new THREE.Color();
+  const cOut = new THREE.Color(0x5fd8ff), cWarn = new THREE.Color(0xffb547), cOk = new THREE.Color(0x3dffa0), cSel = new THREE.Color(0xffffff), cTmp = new THREE.Color();
+  const peek = { v: 0 };
 
   // QA hooks (used by the performance checks)
-  window.__pt = { renderer, composer, bloom, sats, points, scene, screenUI, get dpr() { return renderer.getPixelRatio(); }, setPR(v) { pr = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); resize(); } };
+  window.__pt = { renderer, composer, bloom, sats, points, scene, screenUI, crack, crackS, layers, camera, get dpr() { return renderer.getPixelRatio(); }, setPR(v) { pr = v; renderer.setPixelRatio(v); composer.setPixelRatio(v); resize(); } };
   const clock = new THREE.Clock();
   let lastFrame = 0, frameAcc = 0, frameN = 0;
   let visible = true;
@@ -678,7 +877,40 @@ export function initScene(canvas, { reduced }) {
     const ak = asm * asm * (3 - 2 * asm);
     // battery swap during "Intervento"
     const swap = step === 2 ? Math.sin(THREE.MathUtils.clamp(rp * 4 - 2, 0, 1) * Math.PI) * k : 0;
-    screenUI.update(inRepair && k > 0.15 ? 'diag' : 'lock', step === 3 ? 1 : (rp * 4) % 1, step);
+
+    // interactive mode once the phone is fully open in the repair section
+    const nowLive = inRepair && k > 0.85;
+    if (nowLive !== live) {
+      live = nowLive; repairEl.classList.toggle('is-live', live);
+      if (!live) { setSelected(-1); hover = -1; repairEl.classList.remove('is-hover'); }
+    }
+    if (!live) { user.try = 0; user.trx = 0; }
+    user.ry += (user.try - user.ry) * 0.12; user.rx += (user.trx - user.rx) * 0.12;
+    if (live && hoverPt && !drag.on) {
+      const h = pick(hoverPt[0], hoverPt[1]); hoverPt = null;
+      if (h !== hover) { hover = h; repairEl.classList.toggle('is-hover', h >= 0); }
+    }
+    // part highlighted from the quote form: the phone half-opens on the stage
+    const inStage = !isMobile() && scrollY > stageRange.a - innerHeight * 0.2 && scrollY < stageRange.b + innerHeight * 0.3;
+    const focus = live ? selected : inStage ? quoteFocus : -1;
+    peek.v += ((inStage && quoteFocus >= 0 ? 0.62 : 0) - peek.v) * 0.07;
+    const kL = Math.max(k, peek.v * peek.v * (3 - 2 * peek.v)); // drives the layer fan
+    const akL = Math.max(ak, kL);
+
+    // cracked glass: intro → heals; repair section → spreads on arrival, heals during "Intervento"; quote → shows if "schermo rotto"
+    const vh = innerHeight;
+    let cg = crackS.ig, ch = crackS.ih;
+    if (scrollY > repRange.a - vh * 0.9 && scrollY < repRange.b + vh * 0.5) {
+      cg = THREE.MathUtils.clamp((scrollY - (repRange.a - vh * 0.9)) / (vh * 0.7), 0, 1);
+      ch = THREE.MathUtils.clamp((rp - 0.5) / 0.2, 0, 1);
+    } else if (inStage) { cg = quoteFocus === 0 ? 1 : 0; ch = 0; }
+    crackS.g += (cg - crackS.g) * 0.12; crackS.h += (ch - crackS.h) * 0.12;
+    if (Math.abs(cg - crackS.g) < 0.002) crackS.g = cg;
+    if (Math.abs(ch - crackS.h) < 0.002) crackS.h = ch;
+    crack.material.uniforms.uGrow.value = crackS.g;
+    crack.material.uniforms.uHeal.value = crackS.h;
+    crack.visible = crackS.g > 0.01 && crackS.h < 0.999;
+    screenUI.update(inRepair && k > 0.15 ? 'diag' : 'lock', step === 3 ? 1 : (rp * 4) % 1, step, crackS.ih > 0.98);
 
     // light follows the pointer: moving reflections on glass and metal
     mouseLight.position.set(mouse.x * 4.2, -mouse.y * 2.4, 5);
@@ -686,33 +918,50 @@ export function initScene(canvas, { reduced }) {
     const float = reduced ? 0 : Math.sin(t * 0.9) * 0.08 * calm;
     pivot.position.set(S.x + mouse.x * 0.15 * calm, S.y + float - mouse.y * 0.1 * calm, 0);
     pivot.scale.setScalar(S.s * intro.s);
-    phone.rotation.set(S.rx + mouse.y * 0.12 * calm, S.ry + intro.spin + mouse.x * 0.22 * calm, S.rz);
+    phone.rotation.set(S.rx + mouse.y * 0.12 * calm + user.rx, S.ry + intro.spin + mouse.x * 0.22 * calm + user.ry, S.rz);
+    glare.material.uniforms.uP.value = 0.62 + Math.sin(phone.rotation.y) * 0.75 + Math.sin(phone.rotation.x) * 0.4 + mouse.x * 0.12;
+    // floor shadow: only while the phone floats closed (hero/final), shrinks as it bobs up
+    const fl = S.ringO * (1 - kL) * intro.s;
+    floor.visible = fl > 0.02;
+    shadow.material.opacity = 0.75 * fl; pool.material.opacity = 0.7 * fl;
+    floor.scale.setScalar(1 - float * 1.6);
     ringMat.opacity = 0.25 * S.ringO;
 
     // layers: staggered so the stack opens like a fan
     const mob = isMobile() ? 0.8 : 1;
     layers.forEach((l, i) => {
-      const local = THREE.MathUtils.clamp(ak * 1.25 - Math.abs(i - 2.5) * 0.05, 0, 1);
+      selAmt[i] += ((focus === i ? 1 : 0) - selAmt[i]) * 0.1;
+      const local = THREE.MathUtils.clamp(akL * 1.25 - Math.abs(i - 2.5) * 0.05, 0, 1);
       const kk = local * local * (3 - 2 * local);
       l.position.set(diag[i][0] * kk * mob, diag[i][1] * kk * mob, baseZ[i] + spread[i] * kk * mob);
       l.rotation.y = Math.sin(t * 0.6 + i) * 0.03 * kk;
       l.rotation.z = 0;
       if (i === 4 && swap > 0) { l.position.y += 0.95 * swap * mob; l.position.x += 0.75 * swap * mob; l.rotation.z = -0.35 * swap; }
+      // selected part pops out of the stack towards the viewer
+      const sa = selAmt[i];
+      if (sa > 0.001) {
+        // open phone: towards the viewer; half-open on the quote stage: slides out of the stack sideways
+        if (live) { l.position.z += 0.55 * sa * mob; l.position.x -= 0.25 * sa * mob; }
+        else { l.position.x += 1.25 * sa; l.position.y += 0.15 * sa; l.position.z += 0.25 * sa; }
+        l.rotation.y += Math.sin(t * 1.4) * 0.12 * sa;
+      }
+      l.scale.setScalar(1 + 0.06 * sa);
       // outline colour tells the story of each step
-      const warn = (step === 1 && (i === 3 || i === 4)) || (step === 2 && i === 4);
-      cTmp.copy(step === 3 ? cOk : warn ? cWarn : cOut);
+      const warn = !(focus >= 0) && inRepair && ((step === 1 || step === 2) && (i === 0 || i === 4));
+      cTmp.copy(focus === i ? cSel : step === 3 && inRepair ? cOk : warn ? cWarn : cOut);
       const om = outlines[i].material;
       om.color.lerp(cTmp, 0.12);
-      om.opacity = (warn ? 0.75 + 0.25 * Math.sin(t * 6) : 0.55) * k;
+      const base = focus >= 0 ? (focus === i ? 0.95 + 0.05 * Math.sin(t * 5) : 0.14) : warn ? 0.75 + 0.25 * Math.sin(t * 6) : 0.55;
+      om.opacity = base * kL;
       outlines[i].traverse((o) => { if (o.material && o !== outlines[i]) o.material = om; });
     });
-    glass.material.opacity = 0.07 + 0.1 * k;
+    glass.material.opacity = 0.07 + 0.1 * kL;
 
     screws.forEach((s, i) => {
       const d = s.userData;
-      s.position.set(d.base.x + d.dir.x * ak * mob, d.base.y + d.dir.y * ak * mob, d.base.z + d.dir.z * ak * 2.2 * mob);
-      s.rotation.y = ak * d.spin;
-      s.visible = ak > 0.02;
+      s.position.set(d.base.x + d.dir.x * akL * mob, d.base.y + d.dir.y * akL * mob, d.base.z + d.dir.z * akL * 2.2 * mob);
+      s.rotation.y = akL * d.spin;
+      s.visible = akL > 0.02;
     });
 
     guides.forEach((g, ci) => {
@@ -721,7 +970,7 @@ export function initScene(canvas, { reduced }) {
       g.geometry.attributes.position.needsUpdate = true;
       g.computeLineDistances();
     });
-    guideMat.opacity = 0.5 * k;
+    guideMat.opacity = 0.5 * kL * (focus >= 0 ? 0.4 : 1);
 
     // scan plane sweeps front→back through the open stack
     const sp = (t * 0.35) % 1;
@@ -751,7 +1000,7 @@ export function initScene(canvas, { reduced }) {
     pMat.uniforms.uTime.value = t;
     bgMat.uniforms.uTime.value = t;
     bgMat.uniforms.uScroll.value = scrollY / innerHeight;
-    bgMat.uniforms.uFocus.value = k;
+    bgMat.uniforms.uFocus.value = Math.max(k, kL * 0.6);
 
     // labels anchored on each layer's top-left corner, line pointing to it
     const show = k > 0.6;
@@ -765,7 +1014,9 @@ export function initScene(canvas, { reduced }) {
       const x = (v.x * 0.5 + 0.5) * innerWidth;
       const y = (-v.y * 0.5 + 0.5) * innerHeight;
       lbl.style.transform = `translate(${x}px, ${y}px)`;
-      lbl.style.opacity = show ? Math.min(1, (k - 0.6) * 3) : 0;
+      lbl.style.opacity = show ? Math.min(1, (k - 0.6) * 3) * (selected >= 0 && selected !== i ? 0.45 : 1) : 0;
+      const pe = show ? 'auto' : 'none';
+      if (lbl.style.pointerEvents !== pe) lbl.style.pointerEvents = pe;
     });
 
     composer.render();
@@ -777,6 +1028,9 @@ export function initScene(canvas, { reduced }) {
     intro() {
       gsap.to(intro, { s: 1, spin: 0, duration: 2.4, ease: 'expo.out' });
       gsap.to(intro, { asm: 0, duration: 2.2, delay: 0.25, ease: 'power3.inOut' });
+      if (!reduced) gsap.to(crackS, { ih: 1, duration: 1.7, delay: 2.2, ease: 'power2.inOut' });
     },
+    select(i) { setSelected(i, true); },
+    focusPart(i) { quoteFocus = i; },
   };
 }

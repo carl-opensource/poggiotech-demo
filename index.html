@@ -59,7 +59,7 @@
     <nav class="nav__links" aria-label="Principale">
       <a href="#servizi">Servizi</a>
       <a href="#riparazioni">Riparazioni</a>
-      <a href="#spid">SPID</a>
+      <a href="#configuratore">PC gaming</a>
       <a href="#negozio">Negozio</a>
       <a href="#recensioni">Recensioni</a>
       <a href="#contatti">Contatti</a>
@@ -70,7 +70,7 @@
   </header>
 
   <div class="mobile-menu" id="mobileMenu">
-    <a href="#servizi">Servizi</a><a href="#riparazioni">Riparazioni</a><a href="#spid">SPID</a><a href="#negozio">Negozio</a><a href="#contatti">Contatti</a>
+    <a href="#servizi">Servizi</a><a href="#riparazioni">Riparazioni</a><a href="#configuratore">PC gaming</a><a href="#preventivo">Preventivo</a><a href="#negozio">Negozio</a><a href="#stato">Stato riparazione</a><a href="#contatti">Contatti</a>
   </div>
 
   <main id="top">
@@ -186,13 +186,57 @@
             <li><b class="mono">04</b><div><h4>Collaudo e consegna</h4><p>Test completo e consigli per farlo durare di più.</p></div></li>
           </ol>
         </div>
-        <div class="repair__labels" aria-hidden="true">
-          <span class="lbl"><b>01</b>Vetro</span>
-          <span class="lbl"><b>02</b>Display OLED</span>
-          <span class="lbl"><b>03</b>Telaio</span>
-          <span class="lbl"><b>04</b>Scheda logica</span>
-          <span class="lbl"><b>05</b>Batteria</span>
-          <span class="lbl"><b>06</b>Scocca</span>
+        <div class="repair__labels">
+          <button type="button" class="lbl"><b>01</b>Vetro</button>
+          <button type="button" class="lbl"><b>02</b>Display OLED</button>
+          <button type="button" class="lbl"><b>03</b>Telaio</button>
+          <button type="button" class="lbl"><b>04</b>Scheda logica</button>
+          <button type="button" class="lbl"><b>05</b>Batteria</button>
+          <button type="button" class="lbl"><b>06</b>Scocca</button>
+        </div>
+        <p class="repair__hint mono" aria-hidden="true"><i></i>Trascina per ruotare · tocca un pezzo</p>
+        <aside class="part-card" id="partCard" aria-live="polite" hidden>
+          <button type="button" class="part-card__x" aria-label="Chiudi">×</button>
+          <span class="mono part-card__n"></span>
+          <h3 class="part-card__t"></h3>
+          <p class="part-card__d"></p>
+          <h4 class="mono">Sintomi tipici</h4>
+          <ul class="part-card__s"></ul>
+          <div class="part-card__foot"><div><span class="mono">Tempo indicativo</span><b class="part-card__time"></b></div><button type="button" class="btn btn--sm part-card__cta">Chiedi preventivo</button></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- CONFIGURATORE PC 3D -->
+    <section class="section cfg" id="configuratore">
+      <header class="section__head">
+        <p class="eyebrow mono">03 — PC gaming su misura</p>
+        <h2 class="h2 split-words">Componi il tuo PC. Lo montiamo noi.</h2>
+      </header>
+      <div class="cfg__grid">
+        <div class="cfg__stage">
+          <canvas aria-label="Anteprima 3D del PC configurato"></canvas>
+          <p class="cfg__hint mono">Trascina per ruotare</p>
+        </div>
+        <div class="cfg__panel">
+          <fieldset><legend class="mono">Processore</legend><div class="seg cfg__seg" data-opt="cpu" role="group"><button type="button" data-i="0" aria-pressed="false">6 core</button><button type="button" data-i="1" class="is-on" aria-pressed="true">8 core</button><button type="button" data-i="2" aria-pressed="false">12+ core</button></div></fieldset>
+          <fieldset><legend class="mono">Scheda video</legend><div class="seg cfg__seg" data-opt="gpu" role="group"><button type="button" data-i="0" aria-pressed="false">Classe 1080p</button><button type="button" data-i="1" class="is-on" aria-pressed="true">Classe 1440p</button><button type="button" data-i="2" aria-pressed="false">Classe 4K</button></div></fieldset>
+          <fieldset><legend class="mono">RAM</legend><div class="seg cfg__seg" data-opt="ram" role="group"><button type="button" data-i="0" aria-pressed="false">16 GB</button><button type="button" data-i="1" class="is-on" aria-pressed="true">32 GB</button><button type="button" data-i="2" aria-pressed="false">64 GB</button></div></fieldset>
+          <fieldset><legend class="mono">SSD NVMe</legend><div class="seg cfg__seg" data-opt="ssd" role="group"><button type="button" data-i="0" aria-pressed="false">1 TB</button><button type="button" data-i="1" class="is-on" aria-pressed="true">2 TB</button><button type="button" data-i="2" aria-pressed="false">4 TB</button></div></fieldset>
+          <fieldset><legend class="mono">Raffreddamento</legend><div class="seg cfg__seg" data-opt="cool" role="group"><button type="button" data-i="0" aria-pressed="false">Aria</button><button type="button" data-i="1" class="is-on" aria-pressed="true">Liquido 240</button><button type="button" data-i="2" aria-pressed="false">Liquido 360</button></div></fieldset>
+          <fieldset><legend class="mono">Colore LED</legend><div class="seg cfg__seg cfg__led" data-opt="led" role="group"><button type="button" data-i="0" class="is-on" aria-pressed="true"><i style="--c:#3ee6ff"></i>Ciano</button><button type="button" data-i="1" aria-pressed="false"><i style="--c:#8b6bff"></i>Viola</button><button type="button" data-i="2" aria-pressed="false"><i style="--c:#ff3b5c"></i>Rosso</button><button type="button" data-i="3" aria-pressed="false"><i style="--c:#3dffa0"></i>Verde</button><button type="button" data-i="4" aria-pressed="false"><i style="--c:#e8f0ff"></i>Bianco</button><button type="button" data-i="5" aria-pressed="false"><i style="--c:#1a1f2e"></i>Spento</button></div></fieldset>
+          <div class="cfg__perf">
+            <div class="bar" data-bar="p1080"><span>Gaming 1080p</span><i></i><b>0</b></div>
+            <div class="bar" data-bar="p1440"><span>Gaming 1440p</span><i></i><b>0</b></div>
+            <div class="bar" data-bar="p4k"><span>Gaming 4K</span><i></i><b>0</b></div>
+            <div class="bar" data-bar="edit"><span>Editing / 3D</span><i></i><b>0</b></div>
+            <div class="bar" data-bar="quiet"><span>Silenziosità</span><i></i><b>0</b></div>
+          </div>
+          <div class="cfg__foot">
+            <div><span class="mono">Budget indicativo</span><b data-price>—</b><small class="mono">Valori di esempio · da confermare in negozio</small></div>
+            <a class="btn magnetic" data-wa href="https://wa.me/393500659203" target="_blank" rel="noopener"><span>Invia la configurazione</span><svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+          </div>
+          <ul class="cfg__summary" data-summary hidden></ul>
         </div>
       </div>
     </section>
@@ -200,9 +244,10 @@
     <!-- PREVENTIVO -->
     <section class="section" id="preventivo">
       <header class="section__head">
-        <p class="eyebrow mono">03 — Preventivo in 30 secondi</p>
+        <p class="eyebrow mono">04 — Preventivo in 30 secondi</p>
         <h2 class="h2 split-words">Dicci cosa non va. Ti rispondiamo su WhatsApp.</h2>
       </header>
+      <div class="quote-wrap">
       <form class="quote" id="quoteForm">
         <fieldset>
           <legend class="mono">Dispositivo</legend>
@@ -225,6 +270,12 @@
             <button type="button" data-v="Altro">Altro</button>
           </div>
         </fieldset>
+        <div class="estimate" id="estimate" aria-live="polite">
+          <div><span class="mono">Tempo indicativo</span><b data-est="time">—</b></div>
+          <div><span class="mono">Fascia di prezzo</span><b data-est="price">—</b></div>
+          <div class="estimate__what"><span class="mono">Cosa facciamo</span><p data-est="what">—</p></div>
+          <span class="estimate__badge mono">Valori di esempio · da confermare in negozio</span>
+        </div>
         <div class="quote__row">
           <label><span class="mono">Modello</span><input name="model" placeholder="es. iPhone 13, HP Pavilion 15…" autocomplete="off" /></label>
           <label><span class="mono">Il tuo nome</span><input name="name" placeholder="Mario" autocomplete="given-name" /></label>
@@ -235,12 +286,16 @@
           <button class="btn magnetic" type="submit"><span>Invia su WhatsApp</span><svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         </div>
       </form>
+      <div class="quote-stage" id="quoteStage" aria-hidden="true">
+        <p class="quote-stage__cap mono"><i></i><span id="stageCap">Pezzo coinvolto</span></p>
+      </div>
+      </div>
     </section>
 
     <!-- NEGOZIO -->
     <section class="section store" id="negozio">
       <header class="section__head">
-        <p class="eyebrow mono">04 — Il negozio</p>
+        <p class="eyebrow mono">05 — Il negozio</p>
         <h2 class="h2 split-words">Persone vere, in centro a Poggio Rusco.</h2>
       </header>
       <div class="store__grid">
@@ -264,9 +319,15 @@
             </ul>
           </div>
         </div>
-        <div class="map tilt">
-          <iframe title="Mappa PoggioTech" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-            src="https://maps.google.com/maps?q=PoggioTech%2C%20Via%20Giacomo%20Matteotti%2049%2C%2046025%20Poggio%20Rusco%20MN&z=16&output=embed"></iframe>
+        <div class="map map3d" id="map3d">
+          <canvas aria-label="Mappa 3D del centro di Poggio Rusco con la posizione del negozio"></canvas>
+          <span class="map3d__tag" data-tag="shop"><b>PoggioTech</b>Via Matteotti 49</span>
+          <span class="map3d__tag map3d__tag--st" data-tag="station"><b>Stazione</b>Poggio Rusco</span>
+          <div class="map3d__ui">
+            <button type="button" class="mono" data-act="route">▶ Dalla stazione · 9 min a piedi</button>
+            <button type="button" class="mono" data-act="real">Mappa Google</button>
+          </div>
+          <span class="map3d__osm">Edifici e strade reali · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
           <a class="map__cta mono" href="https://www.google.com/maps/dir/?api=1&destination=Via+Giacomo+Matteotti+49+46025+Poggio+Rusco+MN" target="_blank" rel="noopener">Indicazioni stradali ↗</a>
         </div>
       </div>
@@ -275,7 +336,7 @@
     <!-- RECENSIONI -->
     <section class="section reviews" id="recensioni">
       <header class="section__head">
-        <p class="eyebrow mono">05 — Cosa dicono i clienti</p>
+        <p class="eyebrow mono">06 — Cosa dicono i clienti</p>
         <h2 class="h2 split-words">4,5 stelle, 61 recensioni. Ecco cosa ritorna più spesso.</h2>
       </header>
       <div class="reviews__grid">
@@ -286,9 +347,35 @@
       <p class="reviews__note mono">Sintesi delle recensioni pubbliche su Google Maps (4,5★ · 61) e Facebook (94% positive · 14)</p>
     </section>
 
+    <!-- STATO RIPARAZIONE -->
+    <section class="section track" id="stato">
+      <header class="section__head">
+        <p class="eyebrow mono">07 — Stato riparazione</p>
+        <h2 class="h2 split-words">A che punto è il tuo dispositivo?</h2>
+      </header>
+      <div class="track__box">
+        <form class="track__form" id="trackForm" autocomplete="off">
+          <label><span class="mono">Numero ricevuta</span><input name="code" placeholder="PT-1024" maxlength="12" /></label>
+          <button class="btn" type="submit"><span>Controlla</span></button>
+        </form>
+        <p class="track__demo mono">Demo · prova <button type="button" data-code="PT-1024">PT-1024</button> <button type="button" data-code="PT-2048">PT-2048</button> <button type="button" data-code="PT-4096">PT-4096</button></p>
+        <p class="track__err" id="trackErr" hidden></p>
+        <div class="track__result" id="trackResult" hidden>
+          <div class="track__head">
+            <div><span class="mono">Dispositivo</span><b data-t="device"></b></div>
+            <div><span class="mono">Intervento</span><b data-t="job"></b></div>
+            <div><span class="mono">Previsto</span><b data-t="eta"></b></div>
+          </div>
+          <ol class="track__steps" data-t="steps"></ol>
+          <a class="btn btn--ghost" data-t="wa" href="https://wa.me/393500659203" target="_blank" rel="noopener">Scrivici su WhatsApp</a>
+        </div>
+        <p class="track__note mono">Nella versione reale lo stato arriva direttamente dal gestionale del negozio.</p>
+      </div>
+    </section>
+
     <!-- CTA FINAL -->
     <section class="final" id="contatti">
-      <p class="eyebrow mono">06 — Contatti</p>
+      <p class="eyebrow mono">08 — Contatti</p>
       <h2 class="final__title"><span class="split">Passa a</span><br/><span class="split"><em class="grad">trovarci.</em></span></h2>
       <div class="contact-grid">
         <a href="https://wa.me/393500659203" target="_blank" rel="noopener" class="contact contact--main magnetic"><span class="mono">WhatsApp · canale principale</span><b>350 065 9203</b></a>

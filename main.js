@@ -199,6 +199,7 @@ form.querySelectorAll('.seg').forEach((seg) => {
     seg.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b));
     state[seg.dataset.name] = b.dataset.v;
     buildMsg();
+    updateEstimate();
   });
 });
 function buildMsg() {
@@ -216,5 +217,143 @@ form.addEventListener('submit', (e) => {
   window.open('https://wa.me/393500659203?text=' + encodeURIComponent(buildMsg()), '_blank', 'noopener');
 });
 buildMsg();
+
+/* ---------- Estimate (example values) + highlight the part on the 3D phone ---------- */
+const EST = {
+  phone: {
+    'Schermo rotto': ['1–3 ore', '€ 60–250', 'Sostituzione vetro/display con ricambio di qualità, test touch e luminosità.', 0, 'Vetro + display'],
+    'Batteria': ['30–60 min', '€ 40–90', 'Nuova batteria certificata, controllo di carica e stato di salute.', 4, 'Batteria'],
+    'Non si accende': ['24–48 ore', 'Dopo la diagnosi', 'Diagnosi su scheda logica, connettori e alimentazione prima di ogni intervento.', 3, 'Scheda logica'],
+    'Lento / virus': ['In giornata', '€ 30–60', 'Pulizia, aggiornamenti e controllo app: il telefono torna reattivo.', 3, 'Software / memoria'],
+    'Recupero dati': ['2–5 giorni', 'Su preventivo', 'Recupero di foto, chat e documenti, anche da dispositivi danneggiati.', 3, 'Memoria su scheda'],
+    'Altro': ['Da valutare', 'Su preventivo', 'Raccontaci il problema: ti diciamo subito cosa si può fare.', -1, 'Da valutare'],
+  },
+  pc: {
+    'Schermo rotto': ['2–5 giorni', '€ 90–250', 'Ordine e sostituzione del pannello originale o compatibile.'],
+    'Batteria': ['1–3 giorni', '€ 60–130', 'Batteria nuova e calibrazione.'],
+    'Non si accende': ['24–72 ore', 'Dopo la diagnosi', 'Test di alimentatore, scheda madre, RAM e disco.'],
+    'Lento / virus': ['In giornata', '€ 40–80', 'Pulizia da virus, ottimizzazione; se serve, upgrade a SSD.'],
+    'Recupero dati': ['2–5 giorni', 'Su preventivo', 'Copia sicura dei dati da dischi danneggiati.'],
+    'Altro': ['Da valutare', 'Su preventivo', 'Portacelo in negozio o scrivici: lo guardiamo insieme.'],
+  },
+  printer: ['1–3 giorni', 'Su preventivo', 'Diagnosi, pulizia testine, sostituzione parti usurate e configurazione in rete.'],
+};
+const estEls = { time: document.querySelector('[data-est="time"]'), price: document.querySelector('[data-est="price"]'), what: document.querySelector('[data-est="what"]') };
+const stageCap = document.getElementById('stageCap');
+function updateEstimate() {
+  const mobileish = state.device === 'Smartphone' || state.device === 'Tablet';
+  const row = mobileish ? EST.phone[state.issue] : state.device === 'Stampante' ? EST.printer : EST.pc[state.issue];
+  estEls.time.textContent = row[0]; estEls.price.textContent = row[1]; estEls.what.textContent = row[2];
+  const part = mobileish ? row[3] : -1;
+  stageCap.textContent = mobileish ? (part >= 0 ? 'Pezzo coinvolto · ' + row[4] : 'Da valutare in negozio') : 'Per ' + state.device.toLowerCase() + ': diagnosi al banco';
+  if (scene) scene.focusPart(part);
+}
+updateEstimate();
+
+/* ---------- Teardown: part card ---------- */
+const PARTS = [
+  { t: 'Vetro frontale', d: 'Protegge il display e trasmette il tocco. È il pezzo che si rompe più spesso dopo una caduta.', s: ['Crepe o schegge', 'Touch che non risponde in alcune zone', 'Tocchi “fantasma”'], time: 'Spesso in giornata', issue: 'Schermo rotto' },
+  { t: 'Display OLED', d: 'Il pannello che crea l’immagine. Se è danneggiato il vetro può essere integro ma lo schermo no.', s: ['Righe o macchie colorate', 'Schermo nero ma il telefono suona', 'Luminosità che sfarfalla'], time: '1–3 ore', issue: 'Schermo rotto' },
+  { t: 'Telaio', d: 'La struttura in metallo che tiene tutto insieme, con tasti, altoparlanti e porta di ricarica.', s: ['Tasti duri o che non scattano', 'Porta di ricarica che fa contatto', 'Audio basso o gracchiante'], time: '1–2 giorni', issue: 'Altro' },
+  { t: 'Scheda logica', d: 'Il cervello del telefono: processore, memoria, rete. Qui serve una diagnosi accurata prima di intervenire.', s: ['Non si accende', 'Si riavvia da solo', 'Nessun segnale o Wi-Fi'], time: '24–48 ore di diagnosi', issue: 'Non si accende' },
+  { t: 'Batteria', d: 'Dopo 2–3 anni perde capacità. Cambiarla è il modo più semplice per ridare vita al telefono.', s: ['Si scarica entro sera', 'Si spegne al 20–30%', 'Scocca che si solleva (batteria gonfia)'], time: '30–60 minuti', issue: 'Batteria' },
+  { t: 'Scocca posteriore', d: 'Vetro o alluminio posteriore con le lenti delle fotocamere.', s: ['Vetro posteriore rotto', 'Lente della fotocamera crepata', 'Foto sfocate o con aloni'], time: '1–2 giorni', issue: 'Altro' },
+];
+const card = document.getElementById('partCard');
+const cardEls = { n: card.querySelector('.part-card__n'), t: card.querySelector('.part-card__t'), d: card.querySelector('.part-card__d'), s: card.querySelector('.part-card__s'), time: card.querySelector('.part-card__time') };
+let cardIdx = -1;
+function showPart(i) {
+  cardIdx = i;
+  if (i < 0) { card.classList.remove('is-on'); setTimeout(() => { if (cardIdx < 0) card.hidden = true; }, 350); return; }
+  const p = PARTS[i];
+  cardEls.n.textContent = String(i + 1).padStart(2, '0') + ' / 06';
+  cardEls.t.textContent = p.t; cardEls.d.textContent = p.d; cardEls.time.textContent = p.time;
+  cardEls.s.replaceChildren(...p.s.map((x) => { const li = document.createElement('li'); li.textContent = x; return li; }));
+  card.hidden = false;
+  requestAnimationFrame(() => card.classList.add('is-on'));
+}
+addEventListener('pt:select', (e) => showPart(e.detail.index));
+card.querySelector('.part-card__x').addEventListener('click', () => { showPart(-1); if (scene) scene.select(-1); });
+card.querySelector('.part-card__cta').addEventListener('click', () => {
+  const p = PARTS[cardIdx];
+  const pick = (name, v) => form.querySelectorAll(`.seg[data-name="${name}"] button`).forEach((b) => { if (b.dataset.v === v) b.click(); });
+  pick('device', 'Smartphone'); pick('issue', p.issue);
+  form.elements.notes.value = 'Componente: ' + p.t;
+  buildMsg();
+  const el = document.getElementById('preventivo');
+  lenis ? lenis.scrollTo(el, { offset: -20, duration: 1.6 }) : el.scrollIntoView({ behavior: 'smooth' });
+});
+
+/* ---------- PC configurator + 3D map (loaded when they get close) ---------- */
+// Built while the page is idle (after the intro) so the one-off setup never lands in the middle of a scroll;
+// if the visitor gets there first, they are built on approach.
+function whenNear(el, fn) {
+  if (!el) return;
+  let done = false;
+  const run = () => { if (done) return; done = true; io.disconnect(); fn(); };
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) run(); }, { rootMargin: '900px 0px' });
+  io.observe(el);
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+  setTimeout(() => idle(run, { timeout: 3000 }), 4500);
+}
+whenNear(document.getElementById('configuratore'), () => import('./config3d.js').then((m) => m.initConfigurator(document.querySelector('.cfg'))).catch((err) => console.warn('Configuratore 3D non disponibile', err)));
+const mapEl = document.getElementById('map3d');
+whenNear(mapEl, () => import('./map3d.js').then((m) => m.initMap3D(mapEl)).catch((err) => { console.warn('Mappa 3D non disponibile', err); showRealMap(); }));
+function showRealMap() {
+  if (mapEl.querySelector('iframe')) return;
+  const f = document.createElement('iframe');
+  f.title = 'Mappa PoggioTech'; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer-when-downgrade';
+  f.src = 'https://maps.google.com/maps?q=PoggioTech%2C%20Via%20Giacomo%20Matteotti%2049%2C%2046025%20Poggio%20Rusco%20MN&z=16&output=embed';
+  mapEl.appendChild(f); mapEl.classList.add('is-real');
+}
+mapEl.querySelector('[data-act="real"]').addEventListener('click', (e) => {
+  if (mapEl.classList.contains('is-real')) { mapEl.classList.remove('is-real'); mapEl.querySelector('iframe').remove(); e.currentTarget.textContent = 'Mappa Google'; }
+  else { showRealMap(); e.currentTarget.textContent = 'Mappa 3D'; }
+});
+
+/* ---------- Repair tracker (demo data) ---------- */
+const TRACK_STEPS = ['Ricevuto', 'Diagnosi', 'In riparazione', 'Collaudo', 'Pronto al ritiro'];
+const DEMO = {
+  'PT-1024': { device: 'iPhone 13', job: 'Sostituzione batteria', step: 2 },
+  'PT-2048': { device: 'HP Pavilion 15', job: 'Pulizia + upgrade SSD', step: 4 },
+  'PT-4096': { device: 'Samsung Galaxy S21', job: 'Sostituzione display', step: 1 },
+};
+const trackForm = document.getElementById('trackForm');
+const trackRes = document.getElementById('trackResult');
+const trackErr = document.getElementById('trackErr');
+function lookup(raw) {
+  const code = raw.trim().toUpperCase().replace(/^PT\s?-?\s?/, 'PT-');
+  if (!/^PT-\d{4}$/.test(code)) return { code, err: 'Il numero è nel formato PT-1234: lo trovi sulla ricevuta.' };
+  if (DEMO[code]) return { code, ...DEMO[code] };
+  const n = parseInt(code.slice(3), 10);
+  const devices = ['iPhone 12', 'Xiaomi Redmi Note 11', 'Lenovo IdeaPad 3', 'iPad 9', 'Samsung Galaxy A52', 'PC fisso'];
+  const jobs = ['Sostituzione vetro', 'Sostituzione batteria', 'Diagnosi scheda', 'Pulizia e ottimizzazione', 'Porta di ricarica', 'Recupero dati'];
+  return { code, device: devices[n % devices.length], job: jobs[(n >> 2) % jobs.length], step: n % 5 };
+}
+function renderTrack(raw) {
+  const r = lookup(raw);
+  trackErr.hidden = !r.err; trackRes.hidden = !!r.err;
+  if (r.err) { trackErr.textContent = r.err; return; }
+  trackForm.elements.code.value = r.code;
+  const q = (k) => trackRes.querySelector(`[data-t="${k}"]`);
+  q('device').textContent = r.device; q('job').textContent = r.job;
+  const now = new Date();
+  const fmt = (d) => d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+  const eta = new Date(now); eta.setDate(now.getDate() + Math.max(0, 3 - r.step));
+  q('eta').textContent = r.step === 4 ? 'Pronto ora' : fmt(eta) + ', 18:00';
+  q('steps').replaceChildren(...TRACK_STEPS.map((s, i) => {
+    const li = document.createElement('li');
+    li.className = i < r.step ? 'is-done' : i === r.step ? 'is-now' : '';
+    const d = new Date(now); d.setDate(now.getDate() - (r.step - i));
+    li.innerHTML = '<i></i><b></b><span class="mono"></span>';
+    li.querySelector('b').textContent = s;
+    li.querySelector('span').textContent = i <= r.step ? fmt(d) : 'in attesa';
+    return li;
+  }));
+  q('wa').href = 'https://wa.me/393500659203?text=' + encodeURIComponent(`Ciao PoggioTech, vorrei info sulla riparazione ${r.code} (${r.device}).`);
+  trackRes.classList.remove('is-in'); void trackRes.offsetWidth; trackRes.classList.add('is-in');
+}
+trackForm.addEventListener('submit', (e) => { e.preventDefault(); renderTrack(trackForm.elements.code.value); });
+document.querySelectorAll('.track__demo button').forEach((b) => b.addEventListener('click', () => renderTrack(b.dataset.code)));
 
 addEventListener('load', () => ScrollTrigger.refresh());
